@@ -32,3 +32,14 @@
 ## 没有声称的加分
 
 Build Your Own Dataset、Business Intelligence Visualization(看板是自建页面,不是 IRIS BI dashboard)、IPM、Online Demo、Community Idea:都没有做,加分表留空。
+
+## 公开前必须先处理:旧提交在 GitHub 上仍可取到
+
+2026-12-11 强制推送改写后的历史之后实测:`git fetch origin 4aaeb816cb986f56cff02fef724b03934b0fa423`(改写前的旧 HEAD)**仍然成功**。GitHub 不会立刻回收被强推掉的提交,知道旧 SHA 的人在仓库公开后仍能读到带 `Claude-Session` 行的旧提交信息(旧 SHA 写在 `docs/SHA_MAP.md` 和 `logs/` 里)。
+
+两条路,任选其一,都要在本机做:
+
+1. **新建仓库(推荐)。** 删除现有私仓后用同名重建(或另建新仓),把本地改写后的 `main` 推上去。新仓库里从未有过旧对象。
+2. 联系 GitHub Support 请求对该仓库做垃圾回收,确认旧 SHA 返回 404 后再公开。
+
+验证方法:公开前在任意克隆里执行上面的 `git fetch origin 4aaeb816…`,应当失败。
