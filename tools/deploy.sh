@@ -7,5 +7,5 @@ docker exec -u root "$CID" rm -rf /tmp/hpc && docker exec "$CID" mkdir -p /tmp/h
 docker cp src "$CID:/tmp/hpc/src" >/dev/null
 docker exec -u root "$CID" chmod -R a+rX /tmp/hpc
 OUT=$(printf 'do $system.OBJ.LoadDir("/tmp/hpc/src","ck",,1)\ndo ##class(HolidayPromise.Setup).Run()\nhalt\n' | docker exec -i "$CID" iris session IRIS -U SC 2>&1)
-echo "$OUT" | grep -E 'Compiling class|ERROR|Detected|Load finished|web application'
+echo "$OUT" | grep -E 'Compiling class|ERROR|Detected|Load finished|web application|production hosts'
 echo "$OUT" | grep -q 'Load finished successfully' && ! echo "$OUT" | grep -q 'ERROR'

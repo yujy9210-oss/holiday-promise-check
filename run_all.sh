@@ -10,10 +10,14 @@ mkdir -p logs
 RC=0
 step() { echo; echo "##### [$(TZ=Asia/Shanghai date '+%F %T %Z')] $*"; }
 run()  { "$@"; local rc=$?; [ $rc -eq 0 ] || { echo ">>> FAILED ($rc): $*"; RC=1; }; return $rc; }
+# runq: run a check, keep its full output in logs/run_all_<name>.txt, show only the verdict lines
+runq() { local name=$1; shift; "$@" > "logs/run_all_$name.txt" 2>&1; local rc=$?
+         grep -E '^(PASS|FAIL|RESULT|POST)' "logs/run_all_$name.txt"
+         [ $rc -eq 0 ] || { echo ">>> FAILED ($rc): $* (see logs/run_all_$name.txt)"; RC=1; }; return $rc; }
 
 step "probe.sh ${1:-}";            run ./probe.sh ${1:-} > logs/run_all_probe.txt 2>&1; grep -E 'PASS|FAIL|ALL ACCEPTANCE|SOME CHECKS' logs/run_all_probe.txt
 [ $RC -eq 0 ] || exit 1
-step "compile classes, create web application"; run tools/deploy.sh || exit 1
+step "compile classes, create web application, add production hosts"; run tools/deploy.sh || exit 1
 step "wait for the scheduled cube synchronisation (SupplyShipmentCube must hold all shipments)"
 for i in $(seq 1 60); do
   n=$(tools/sco.py MDX "SELECT FROM [SupplyShipmentCube]" 2>/dev/null | tail -1 | tr -d '\t ')
@@ -23,10 +27,10 @@ echo "SupplyShipmentCube facts: ${n:-none} (waited $(( (i-1)*10 ))s)"
 [ "$n" = "1777" ] || { echo ">>> cube not synchronised"; exit 1; }
 step "deploy KPI definitions";     run tools/kpi_deploy.sh
 step "data chain check";           run checks/data_chain.sh > logs/run_all_data_chain.txt; grep -c 'expect 0' logs/run_all_data_chain.txt | sed 's/^/expect-0 checks run: /'
-step "T2 next-expiring lot API";   run python3 checks/t2_test.py | grep -E '^(PASS|FAIL|RESULT)'
-step "T1 KPI vs SQL";              run python3 checks/t1_reconcile.py | grep -E '^(PASS|FAIL|RESULT)'
-step "T1 issues from KPI";         run python3 checks/t1_issues.py | grep -E '^(PASS|FAIL|RESULT|POST)'
-step "T3 humidity collection";     run tools/humidity_collect.py
-step "T3 humidity issue tests";    run python3 checks/t3_test.py | grep -E '^(PASS|FAIL|RESULT)'
+step "T2 next-expiring lot API";   runq t2 python3 checks/t2_test.py
+step "T1 KPI vs SQL";              runq t1 python3 checks/t1_reconcile.py
+step "T1 issues from KPI";         runq t1_issues python3 checks/t1_issues.py
+step "T3 humidity: Open-Meteo -> file -> production -> issue"; runq t3_file python3 checks/t3_file_test.py
+step "T3 humidity issue life cycle"; runq t3 python3 checks/t3_test.py
 step "RESULT"; [ $RC -eq 0 ] && echo "EVERYTHING PASSED" || echo "SOMETHING FAILED"
 exit $RC

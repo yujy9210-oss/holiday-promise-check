@@ -1,0 +1,25 @@
+production items: [{'Name': 'Humidity File Service', 'ClassName': 'HolidayPromise.Interop.HumidityFileService', 'Enabled': True}, {'Name': 'Humidity Ingest Process', 'ClassName': 'HolidayPromise.Interop.HumidityIngestProcess', 'Enabled': True}]
+PASS production has the enabled file service and ingest process 
+PASS the service uses the standard EnsLib.File.InboundAdapter 
+location LOC-WARE-001 (CrunchCo Distribution Center, Harrisburg PA) at 40.26407, -76.79541
+open-meteo: current 89% at 2026-12-11T08:45Z, 63 hourly forecast readings
+dropped humidity_LOC-WARE-001_20261211T0845_1796979596.json into /home/user/holiday-promise-check/sco-community-setup-example/external/humidity/in for the Humidity File Service
+PASS collector fetched Open-Meteo and dropped a file 
+response after 2.1s: {'ID': 6, 'HttpStatus': '200 OK', 'Inserted': 0, 'Updated': 64, 'Rejected': 0, 'IssueAction': 'updated', 'IssueUid': '408536D4-F53F-11F1-B70C-2EAB3F66FE61'}
+PASS the production processed the file (response 200 OK) 
+PASS 1 current + 24 or more forecast readings were stored, none rejected 
+  evaluation: {"threshold": 80, "lookAheadHours": 24, "currentHumidity": 89, "currentAt": "2026-12-11T08:45:00Z", "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z", "peakKind": "forecast", "humidityHigh": true, "issueAction": "updated", "issueUid": "408536D4-F53F-11F1-B70C-2EAB3F66FE61"}
+PASS the process evaluated the humidity rule 
+PASS high humidity -> the open SCO issue is readable through the SCO Data API 
+PASS the file left the drop directory 
+PASS the file was archived 
+message headers: [{'ID': 7, 'SessionId': 7, 'SourceConfigName': 'Humidity File Service', 'TargetConfigName': 'Humidity Ingest Process', 'MessageBodyClassName': 'HolidayPromise.Interop.HumidityRequest', 'Status': 9, 'IsError': False}]
+PASS message trace: Humidity File Service -> Humidity Ingest Process carrying HumidityRequest 
+malformed file response after 1.0s: {'ID': 8, 'HttpStatus': '400 Bad Request', 'Inserted': 0, 'Updated': 0, 'Rejected': 0, 'IssueAction': '', 'IssueUid': '', 'Result': {'error': 'file is not valid JSON'}}
+PASS malformed file -> 400, nothing stored 
+PASS malformed file -> error entry in the production event log 
+unknown location response after 2.1s: {'ID': 10, 'HttpStatus': '404 Not Found', 'Inserted': 0, 'Updated': 0, 'Rejected': 0, 'IssueAction': '', 'IssueUid': '', 'Result': {'error': "unknown location 'LOC-NOPE'"}}
+PASS unknown location -> rejected (not 200) 
+PASS bad files changed neither the readings nor the open issue 
+PASS drop directory is empty again 
+RESULT: ALL PASSED

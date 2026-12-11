@@ -48,19 +48,22 @@ SCO_PASSWORD='<superuser 口令>' ./run_all.sh           # 在现有实例上重
 
 ### T3 湿度摄入与告警
 
-- `tools/humidity_collect.py`:从 SCO 读仓库坐标 → 请求 Open-Meteo(免密钥)的当前和逐小时预报相对湿度 → `POST /api/holiday/humidity/readings`。
+- 数据流:`tools/humidity_collect.py`(宿主机)从 SCO 读仓库坐标 → 请求 Open-Meteo(免密钥)的当前和逐小时预报相对湿度 → 把 JSON 文件写进 `sco-community-setup-example/external/humidity/in/` → production 里的 **Humidity File Service**(标准 `EnsLib.File.InboundAdapter`)拾取并归档 → **Humidity Ingest Process** 存读数、维护 issue。消息轨迹在 `Ens.MessageHeader`,处理结果在 `HolidayPromise_Interop.HumidityResponse` 和 production 事件日志。
+- 同一逻辑也可同步调用:`humidity_collect.py --via rest` → `POST /api/holiday/humidity/readings`。
+- 注意:`HolidayPromise.Setup` 把这两个业务主机加进了 SCO 自带的 `SC.Core.BP.SCDefaultProduction`(只加配置项,不改 SC.Core 的代码)。官方文档建议不要改 `SC.Core.*` 类;这里改的是它的 production 配置,升级 SCO 后需要重跑 `tools/deploy.sh`。
 - 读数存入自建表 `HolidayPromise_Data.HumidityReading`(不改 `SC_Data`)。
 - 规则:以最新一条实测读数的时间为基准,取"实测值和其后 24 小时预报"的峰值;峰值 ≥ 阈值(默认 80%,可在请求里传 `threshold`)即为高湿。
 - 高湿时在 `SC_Data.Issue` 建一个 open issue(`triggerType: externalEvent`、`impactedObjectType: Location`);持续高湿只更新同一个 issue;回落后关闭(`resolutionType: noLongerValid`)。
 - 测试 `checks/t3_test.py`(15 项),用真实采集到的读数,通过改阈值驱动 建 → 更新 → 关闭 → 重建。
-- 采集在宿主机上跑,不在 IRIS production 里:SCO 容器内没有 DNS,也走不了会话代理。
+- 采集(访问外网)在宿主机上跑:SCO 容器内没有 DNS,也走不了会话代理;进入 IRIS 的那一段走 production 文件入站。
+- 文件入站测试 `checks/t3_file_test.py`(14 项):真实采集文件、损坏文件、未知库位文件。
 
 ## 其他文件
 
 | 路径 | 用途 |
 |---|---|
 | `run_all.sh` | 一键重建并跑全部检查 |
-| `tools/deploy.sh` | 把 `src/` 编译进运行中的容器并创建 web 应用 `/api/holiday` |
+| `tools/deploy.sh` | 把 `src/` 编译进运行中的容器,创建 web 应用 `/api/holiday`,给 production 加湿度文件服务 |
 | `tools/sco.py` | 本地 SCO 的 REST / MDX / 只读 SQL 小客户端 |
 | `checks/data_chain.sh` | BOM、计量单位、供应商链的只读核对(12 项应为 0 的检查全为 0) |
 | `INTROSPECTION.md` | cube 成员与口径、KPI 接口行为、issueKpi、IRIS BI 数据源等实测结论 |
