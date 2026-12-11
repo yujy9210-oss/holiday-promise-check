@@ -1,0 +1,18 @@
+file | wc -l | wc-1 | table | SQL COUNT | verdict
+BOM.csv | 40 | 39 | SC_Data.BOM | 39 | MATCH
+carriers.csv | 4 | 3 | SC_Data.Carrier | 3 | MATCH
+customers.csv | 11 | 10 | SC_Data.Customer | 10 | MATCH
+demandPlan.csv | 39 | 38 | SC_Data.DemandPlan | 38 | MATCH
+inventoryThresholds.csv | 25 | 24 | SC_Data.InventoryThreshold | 24 | MATCH
+locations.csv | 18 | 17 | SC_Data.Location | 17 | MATCH
+productInventory.csv | 121 | 120 | SC_Data.ProductInventory | 120 | MATCH
+products.csv | 25 | 24 | SC_Data.Product | 24 | MATCH
+purchaseOrderLines.csv | 2975 | 2974 | SC_Data.PurchaseOrderLine | 2974 | MATCH
+purchaseOrders.csv | 1511 | 1510 | SC_Data.PurchaseOrder | 1510 | MATCH
+salesOrderLines.csv | 7162 | 7161 | SC_Data.SalesOrderLine | 7161 | MATCH
+salesOrders.csv | 3621 | 3620 | SC_Data.SalesOrder | 3620 | MATCH
+salesShipmentLines.csv | 6626 | 6625 | SC_Data.SalesShipmentLine | 6625 | MATCH
+salesShipments.csv | 4205 | 4204 | SC_Data.SalesShipment | 4204 | MATCH
+suppliers.csv | 7 | 6 | SC_Data.Supplier | 6 | MATCH
+supplyShipmentLines.csv | 2787 | 2786 | SC_Data.SupplyShipmentLine | 2786 | MATCH
+supplyShipments.csv | 1778 | 1777 | SC_Data.SupplyShipment | 1777 | MATCH

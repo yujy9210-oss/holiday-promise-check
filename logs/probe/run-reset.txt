@@ -1,0 +1,109 @@
+
+=== [2026-12-11 15:37:05 CST] 0. dockerd
+Docker version 29.9.3, build 5457199
+
+=== [2026-12-11 15:37:05 CST] 1. official repos at pinned commits
+sco-community-setup-example @ 6e0119435e209739f59cb325ce68c5f5433b1f76
+sc-developer-contest-setup @ 90f15b90705043aab2cd79092db925acc3604a62
+
+=== [2026-12-11 15:37:05 CST] 1b. reset: remove containers and instance data
+ Container sco-community-setup-example-sco-1 Stopping 
+ Container webgateway Stopping 
+ Container webgateway Stopped 
+ Container webgateway Removing 
+ Container webgateway Removed 
+ Container sco-community-setup-example-sco-1 Stopped 
+ Container sco-community-setup-example-sco-1 Removing 
+ Container sco-community-setup-example-sco-1 Removed 
+ Network sco-community-setup-example_default Removing 
+ Network sco-community-setup-example_default Removed 
+
+=== [2026-12-11 15:37:11 CST] 2. data directory ownership (IRIS runs as a non-root user inside the container)
+ Image containers.intersystems.com/intersystems/webgateway:2026.1 Pulling 
+ Image containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3 Pulling 
+ Image containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3 Pulled 
+ Image containers.intersystems.com/intersystems/webgateway:2026.1 Pulled 
+drwxr-xr-x 2 51773 51773 4096 Dec 11 07:37 /home/user/sco-probe/sco-community-setup-example/external
+
+=== [2026-12-11 15:37:13 CST] 3. docker compose up, wait for healthy   [acceptance 1]
+ Network sco-community-setup-example_default Creating 
+ Network sco-community-setup-example_default Created 
+ Container webgateway Creating 
+ Container sco-community-setup-example-sco-1 Creating 
+ Container webgateway Created 
+ Container sco-community-setup-example-sco-1 Created 
+ Container webgateway Starting 
+ Container sco-community-setup-example-sco-1 Starting 
+ Container webgateway Started 
+ Container sco-community-setup-example-sco-1 Started 
+NAMES                               IMAGE                                                                                     STATUS
+sco-community-setup-example-sco-1   containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3   Up 10 seconds (healthy)
+webgateway                          containers.intersystems.com/intersystems/webgateway:2026.1                                Up 10 seconds (healthy)
+PASS: two containers healthy
+
+=== [2026-12-11 15:37:24 CST] 4. SC namespace login   [acceptance 2]
+NS=SC USER=irisowner
+IRIS for UNIX (Ubuntu Server LTS for x86-64 Containers) 2026.1 (Build 234U) Fri Mar 27 2026 14:07:14 EDT
+PASS: terminal session in namespace SC
+ChangePassword cleared, status=1
+backend-version -> 1.7.3 HTTP 200
+PASS: REST login as superuser, backend 1.7.3
+
+=== [2026-12-11 15:37:24 CST] 5. compile ObjectScript classes   [acceptance 4]
+Compiling 2 classes
+Compiling class Probe.Loader
+Compiling class Probe.Util
+Compiling routine Probe.Util.1
+Compiling routine Probe.Loader.1
+Load finished successfully.
+PASS: Probe.Util and Probe.Loader compiled
+
+=== [2026-12-11 15:37:25 CST] 6. load 17 CSVs and compare row counts   [acceptance 3]
+Location: csv_data_rows=17 inserted=17 errors=0 table_count=17
+Carrier: csv_data_rows=3 inserted=3 errors=0 table_count=3
+Supplier: csv_data_rows=6 inserted=6 errors=0 table_count=6
+Customer: csv_data_rows=10 inserted=10 errors=0 table_count=10
+  (skipped header: ImageUrl)
+Product: csv_data_rows=24 inserted=24 errors=0 table_count=24
+BOM: csv_data_rows=39 inserted=39 errors=0 table_count=39
+DemandPlan: csv_data_rows=38 inserted=38 errors=0 table_count=38
+InventoryThreshold: csv_data_rows=24 inserted=24 errors=0 table_count=24
+ProductInventory: csv_data_rows=120 inserted=120 errors=0 table_count=120
+PurchaseOrder: csv_data_rows=1510 inserted=1510 errors=0 table_count=1510
+PurchaseOrderLine: csv_data_rows=2974 inserted=2974 errors=0 table_count=2974
+  (skipped header: Type)
+SalesOrder: csv_data_rows=3620 inserted=3620 errors=0 table_count=3620
+SalesOrderLine: csv_data_rows=7161 inserted=7161 errors=0 table_count=7161
+SupplyShipment: csv_data_rows=1777 inserted=1777 errors=0 table_count=1777
+SupplyShipmentLine: csv_data_rows=2786 inserted=2786 errors=0 table_count=2786
+SalesShipment: csv_data_rows=4204 inserted=4204 errors=0 table_count=4204
+SalesShipmentLine: csv_data_rows=6625 inserted=6625 errors=0 table_count=6625
+file | wc -l | wc-1 | table | SQL COUNT | verdict
+BOM.csv | 40 | 39 | SC_Data.BOM | 39 | MATCH
+carriers.csv | 4 | 3 | SC_Data.Carrier | 3 | MATCH
+customers.csv | 11 | 10 | SC_Data.Customer | 10 | MATCH
+demandPlan.csv | 39 | 38 | SC_Data.DemandPlan | 38 | MATCH
+inventoryThresholds.csv | 25 | 24 | SC_Data.InventoryThreshold | 24 | MATCH
+locations.csv | 18 | 17 | SC_Data.Location | 17 | MATCH
+productInventory.csv | 121 | 120 | SC_Data.ProductInventory | 120 | MATCH
+products.csv | 25 | 24 | SC_Data.Product | 24 | MATCH
+purchaseOrderLines.csv | 2975 | 2974 | SC_Data.PurchaseOrderLine | 2974 | MATCH
+purchaseOrders.csv | 1511 | 1510 | SC_Data.PurchaseOrder | 1510 | MATCH
+salesOrderLines.csv | 7162 | 7161 | SC_Data.SalesOrderLine | 7161 | MATCH
+salesOrders.csv | 3621 | 3620 | SC_Data.SalesOrder | 3620 | MATCH
+salesShipmentLines.csv | 6626 | 6625 | SC_Data.SalesShipmentLine | 6625 | MATCH
+salesShipments.csv | 4205 | 4204 | SC_Data.SalesShipment | 4204 | MATCH
+suppliers.csv | 7 | 6 | SC_Data.Supplier | 6 | MATCH
+supplyShipmentLines.csv | 2787 | 2786 | SC_Data.SupplyShipmentLine | 2786 | MATCH
+supplyShipments.csv | 1778 | 1777 | SC_Data.SupplyShipment | 1777 | MATCH
+PASS: 17 tables: SQL COUNT = CSV lines - 1
+
+=== [2026-12-11 15:37:31 CST] 7. REST returns 200 and known fields   [acceptance 5]
+{"recordCreatedTime":"2026-12-11T07:37:25.998Z","lastUpdatedTime":"2026-12-11T07:37:25.998Z","uid":"PROD001","productCategory":"Gift Basket","productBrand":"CrunchCo","productFamily":"Cookies","name":"Classic Holiday Cookie Basket","type":"Product"}
+HTTP 200
+PASS: GET /api/SC/scdata/v1/products/PROD001
+productinventories?productId=PART001 -> HTTP/1.1 200 OK RETURNCOUNT: 8
+PASS: GET /api/SC/scdata/v1/productinventories
+
+=== [2026-12-11 15:37:31 CST] RESULT
+ALL ACCEPTANCE CHECKS PASSED

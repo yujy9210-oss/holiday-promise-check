@@ -1,0 +1,106 @@
+
+=== [2026-12-11 15:37:38 CST] 0. dockerd
+Docker version 29.9.3, build 5457199
+
+=== [2026-12-11 15:37:38 CST] 1. official repos at pinned commits
+sco-community-setup-example @ 6e0119435e209739f59cb325ce68c5f5433b1f76
+sc-developer-contest-setup @ 90f15b90705043aab2cd79092db925acc3604a62
+
+=== [2026-12-11 15:37:38 CST] 2. data directory ownership (IRIS runs as a non-root user inside the container)
+ Image containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3 Pulling 
+ Image containers.intersystems.com/intersystems/webgateway:2026.1 Pulling 
+ Image containers.intersystems.com/intersystems/webgateway:2026.1 Pulled 
+ Image containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3 Pulled 
+drwxr-xr-x 3 51773 51773 4096 Dec 11 07:37 /home/user/sco-probe/sco-community-setup-example/external
+
+=== [2026-12-11 15:37:40 CST] 3. docker compose up, wait for healthy   [acceptance 1]
+ Container webgateway Running 
+ Container sco-community-setup-example-sco-1 Running 
+NAMES                               IMAGE                                                                                     STATUS
+sco-community-setup-example-sco-1   containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3   Up 27 seconds (healthy)
+webgateway                          containers.intersystems.com/intersystems/webgateway:2026.1                                Up 27 seconds (healthy)
+PASS: two containers healthy
+
+=== [2026-12-11 15:37:41 CST] 4. SC namespace login   [acceptance 2]
+NS=SC USER=irisowner
+IRIS for UNIX (Ubuntu Server LTS for x86-64 Containers) 2026.1 (Build 234U) Fri Mar 27 2026 14:07:14 EDT
+PASS: terminal session in namespace SC
+ChangePassword cleared, status=1
+backend-version -> 1.7.3 HTTP 200
+PASS: REST login as superuser, backend 1.7.3
+
+=== [2026-12-11 15:37:41 CST] 5. compile ObjectScript classes   [acceptance 4]
+rm: cannot remove '/tmp/probe/src/Probe/Util.cls': Permission denied
+rm: cannot remove '/tmp/probe/src/Probe/Loader.cls': Permission denied
+rm: cannot remove '/tmp/probe/dataset/purchaseOrderLines.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/customers.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/BOM.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/inventoryThresholds.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/purchaseOrders.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/supplyShipmentLines.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/salesShipmentLines.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/carriers.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/salesOrders.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/salesOrderLines.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/demandPlan.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/supplyShipments.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/salesShipments.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/productInventory.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/suppliers.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/products.csv': Permission denied
+rm: cannot remove '/tmp/probe/dataset/locations.csv': Permission denied
+Compiling 2 classes
+Compiling class Probe.Loader
+Compiling class Probe.Util
+Compiling routine Probe.Util.1
+Compiling routine Probe.Loader.1
+Load finished successfully.
+PASS: Probe.Util and Probe.Loader compiled
+
+=== [2026-12-11 15:37:42 CST] 6. load 17 CSVs and compare row counts   [acceptance 3]
+Location: SKIPPED, table already has 17 rows
+Carrier: SKIPPED, table already has 3 rows
+Supplier: SKIPPED, table already has 6 rows
+Customer: SKIPPED, table already has 10 rows
+Product: SKIPPED, table already has 24 rows
+BOM: SKIPPED, table already has 39 rows
+DemandPlan: SKIPPED, table already has 38 rows
+InventoryThreshold: SKIPPED, table already has 24 rows
+ProductInventory: SKIPPED, table already has 120 rows
+PurchaseOrder: SKIPPED, table already has 1510 rows
+PurchaseOrderLine: SKIPPED, table already has 2974 rows
+SalesOrder: SKIPPED, table already has 3620 rows
+SalesOrderLine: SKIPPED, table already has 7161 rows
+SupplyShipment: SKIPPED, table already has 1777 rows
+SupplyShipmentLine: SKIPPED, table already has 2786 rows
+SalesShipment: SKIPPED, table already has 4204 rows
+SalesShipmentLine: SKIPPED, table already has 6625 rows
+file | wc -l | wc-1 | table | SQL COUNT | verdict
+BOM.csv | 40 | 39 | SC_Data.BOM | 39 | MATCH
+carriers.csv | 4 | 3 | SC_Data.Carrier | 3 | MATCH
+customers.csv | 11 | 10 | SC_Data.Customer | 10 | MATCH
+demandPlan.csv | 39 | 38 | SC_Data.DemandPlan | 38 | MATCH
+inventoryThresholds.csv | 25 | 24 | SC_Data.InventoryThreshold | 24 | MATCH
+locations.csv | 18 | 17 | SC_Data.Location | 17 | MATCH
+productInventory.csv | 121 | 120 | SC_Data.ProductInventory | 120 | MATCH
+products.csv | 25 | 24 | SC_Data.Product | 24 | MATCH
+purchaseOrderLines.csv | 2975 | 2974 | SC_Data.PurchaseOrderLine | 2974 | MATCH
+purchaseOrders.csv | 1511 | 1510 | SC_Data.PurchaseOrder | 1510 | MATCH
+salesOrderLines.csv | 7162 | 7161 | SC_Data.SalesOrderLine | 7161 | MATCH
+salesOrders.csv | 3621 | 3620 | SC_Data.SalesOrder | 3620 | MATCH
+salesShipmentLines.csv | 6626 | 6625 | SC_Data.SalesShipmentLine | 6625 | MATCH
+salesShipments.csv | 4205 | 4204 | SC_Data.SalesShipment | 4204 | MATCH
+suppliers.csv | 7 | 6 | SC_Data.Supplier | 6 | MATCH
+supplyShipmentLines.csv | 2787 | 2786 | SC_Data.SupplyShipmentLine | 2786 | MATCH
+supplyShipments.csv | 1778 | 1777 | SC_Data.SupplyShipment | 1777 | MATCH
+PASS: 17 tables: SQL COUNT = CSV lines - 1
+
+=== [2026-12-11 15:37:42 CST] 7. REST returns 200 and known fields   [acceptance 5]
+{"recordCreatedTime":"2026-12-11T07:37:25.998Z","lastUpdatedTime":"2026-12-11T07:37:25.998Z","uid":"PROD001","productCategory":"Gift Basket","productBrand":"CrunchCo","productFamily":"Cookies","name":"Classic Holiday Cookie Basket","type":"Product"}
+HTTP 200
+PASS: GET /api/SC/scdata/v1/products/PROD001
+productinventories?productId=PART001 -> HTTP/1.1 200 OK RETURNCOUNT: 8
+PASS: GET /api/SC/scdata/v1/productinventories
+
+=== [2026-12-11 15:37:43 CST] RESULT
+ALL ACCEPTANCE CHECKS PASSED

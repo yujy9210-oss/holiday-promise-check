@@ -1,0 +1,10 @@
+# Official repos are cloned by probe.sh at pinned commits; instance data lives under external/
+/sco-community-setup-example/
+/sc-developer-contest-setup/
+# Local read-only copies of official pages/docs/source (not redistributed)
+/reference/
+# Run output and local secrets
+/logs/*.log
+/logs/*.txt
+.env
+*.env
