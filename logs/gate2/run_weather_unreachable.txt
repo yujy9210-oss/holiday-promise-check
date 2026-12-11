@@ -1,0 +1,244 @@
+
+##### [2026-12-11 18:24:21 CST] probe.sh --reset
+PASS: two containers healthy
+PASS: terminal session in namespace SC
+PASS: REST login as superuser, backend 1.7.3
+PASS: Probe.Util and Probe.Loader compiled
+PASS: 17 tables: SQL COUNT = CSV lines - 1
+PASS: GET /api/SC/scdata/v1/products/PROD001
+PASS: GET /api/SC/scdata/v1/productinventories
+ALL ACCEPTANCE CHECKS PASSED
+
+##### [2026-12-11 18:24:48 CST] compile classes, create web application, add production hosts
+Compiling class HolidayPromise.Dashboard
+Compiling class HolidayPromise.Data.HumidityStatus
+Compiling class HolidayPromise.Humidity
+Compiling class HolidayPromise.Data.HumidityConfig
+Compiling class HolidayPromise.Data.HumidityReading
+Compiling class HolidayPromise.API.REST
+Compiling class HolidayPromise.Interop.HumidityRequest
+Compiling class HolidayPromise.Lots
+Compiling class HolidayPromise.Promise
+Compiling class HolidayPromise.Setup
+Compiling class Probe.Loader
+Compiling class Probe.Util
+Compiling class HolidayPromise.Interop.HumidityFileService
+Compiling class HolidayPromise.Interop.HumidityResponse
+Compiling class HolidayPromise.Interop.HumidityIngestProcess
+Compiling class HolidayPromise.Analytics.LocationHumidityCube
+Compiling class HolidayPromise.Analytics.HumidityCube
+Compiling class HolidayPromise.Analytics.HumidityCube.Listing
+Compiling class HolidayPromise.Analytics.HumidityCube.Star2295447317
+Compiling class HolidayPromise.Analytics.HumidityCube.Starkind
+Compiling class HolidayPromise.Analytics.HumidityCube.StarlocationId
+Compiling class HolidayPromise.Analytics.HumidityCube.Fact
+Compiling class HolidayPromise.Analytics.HumidityCube.Starsource
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Listing
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Star102481169
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Fact
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Star2252784280
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Startype
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Staruid
+Load finished successfully.
+web application /api/holiday: OK
+production updated (attempt 1): OK
+production hosts: OK
+humidity cubes: OK
+
+##### [2026-12-11 18:24:51 CST] wait for the scheduled cube synchronisation (SupplyShipmentCube must hold all shipments)
+SupplyShipmentCube facts: 1777 (waited 90s)
+
+##### [2026-12-11 18:26:22 CST] deploy KPI definitions
+HighHumidityHoursShare: HTTP 200
+InboundShipmentExpectedLate: HTTP 200
+SupplierLateDeliveryCommitted: HTTP 200
+SupplierOnTimeDeliveryCommitted: HTTP 200
+SupplierOnTimeDeliveryRequested: HTTP 200
+WarehouseSustainedHighHumidity: HTTP 200
+
+##### [2026-12-11 18:26:24 CST] data chain check
+expect-0 checks run: 12
+
+##### [2026-12-11 18:26:29 CST] T2 next-expiring lot API
+PASS all 24 items match the reference with no parameters 
+PASS default asOf is the snapshot day 2026-12-11 and minDays is 21 
+PASS explicit asOf=2026-12-11 gives the same answer as the default 
+PASS 96 boundary calls across 16 items match the reference and the explicit rule 
+PASS asOf after every expiry: HTTP 200, lot is null, reason given 
+PASS finished basket with no inventory rows: HTTP 200, lot is null, total=0 
+PASS minDays=0 matches reference (lots expiring on the as-of day are still skipped) 
+PASS minDays=60 matches reference 
+PASS missing item: HTTP 400 with an error message 
+PASS unknown item: HTTP 404 with an error message 
+PASS asOf not a date: HTTP 400 with an error message 
+PASS asOf impossible date: HTTP 400 with an error message 
+PASS negative minDays: HTTP 400 with an error message 
+PASS non-numeric minDays: HTTP 400 with an error message 
+PASS no credentials: HTTP 401 
+RESULT: 15 passed, 0 failed
+
+##### [2026-12-11 18:26:32 CST] T1 KPI vs SQL
+PASS per-supplier numerators and denominators equal SQL for all four KPIs 
+PASS total on-time vs committed 
+PASS total on-time vs requested 
+PASS on-time + late = delivered (vs committed) 
+PASS total in transit and expected late 
+PASS delivered + in transit = all shipments 
+RESULT: all reconciled
+
+##### [2026-12-11 18:26:34 CST] T1 issues from KPI
+POST /api/SC/scbi/v1/kpiissues -> HTTP 201 {"kpi":"InboundShipmentExpectedLate","totalImpactedRecords":23,"newIssue":23,"existIssue":0,"closedIssue":0}
+PASS first run: HTTP 201 and totalImpactedRecords equals SQL count 
+PASS one open issue per impacted shipment, same shipment ids as SQL 
+PASS issue fields: triggerType=KPI, impactedObjectType=SupplyShipment, severity=2 
+POST /api/SC/scbi/v1/kpiissues -> HTTP 201 {"kpi":"InboundShipmentExpectedLate","totalImpactedRecords":23,"newIssue":0,"existIssue":23,"closedIssue":0}
+PASS second run creates no duplicates 
+PASS still exactly one open issue per shipment 
+RESULT: ok
+
+##### [2026-12-11 18:26:35 CST] T3 humidity: Open-Meteo -> file -> production -> issue
+PASS production has the enabled file service and ingest process 
+PASS the service uses the standard EnsLib.File.InboundAdapter 
+PASS collector dropped a readings file (Open-Meteo, or the generated fixture if the source is unreachable) 
+PASS the production processed the file (response 200 OK) 
+PASS 1 current + 30 days of hourly history + 24 or more forecast readings were stored, none rejected 
+PASS the process evaluated the humidity rule 
+PASS humidity not high -> no open humidity issue 
+PASS the file left the drop directory 
+PASS the file was archived 
+PASS message trace: Humidity File Service -> Humidity Ingest Process carrying HumidityRequest 
+PASS malformed file -> 400, nothing stored 
+PASS malformed file -> error entry in the production event log 
+PASS unknown location -> rejected (not 200) 
+PASS bad files changed neither the readings nor the open issue 
+PASS drop directory is empty again 
+RESULT: ALL PASSED
+
+##### [2026-12-11 18:27:27 CST] T3 humidity issue life cycle
+PASS readings from the external source are stored (current, 30 days hourly, 24+ forecast) 
+PASS every reading carries a source name: open-meteo, or generated-fixture when the weather source was unreachable 
+PASS rule settings are served by GET /humidity/config 
+PASS sustained-high rule equals the independent reference on 40 (threshold, minHours) combinations 
+PASS threshold equal to the current reading counts as high (>=), minHours 1 
+PASS exactly one open humidity issue for the warehouse 
+PASS issue fields: triggerType=externalEvent, impactedObjectType=Location, category Humidity, description <= 128 chars, issueData JSON names the rule and the proxy assumption 
+PASS re-evaluating while still high updates the same issue (no duplicate) 
+PASS GET /humidity/status shows High with the issue uid 
+PASS same threshold but minHours longer than the run: not high, the open issue is closed 
+PASS closed issue has resolutionType=noLongerValid and a closeTime 
+PASS still not high and nothing open: no action 
+PASS GET /humidity/status shows Normal 
+PASS PUT /humidity/config for the location takes effect at once (issue created, configFrom = location) 
+PASS invalid settings: HTTP 400 
+PASS location override removed: back to the rule in force (85% for 12h, from built-in), result equals the reference: not high, issue closed 
+PASS unknown location: HTTP 404 
+PASS missing fields: HTTP 400 
+PASS invalid JSON body: HTTP 400 
+PASS out-of-range humidity, bad timestamp and bad kind are rejected and nothing is stored 
+RESULT: ok
+
+##### [2026-12-11 18:27:33 CST] T3 humidity cubes and Business KPIs vs SQL
+PASS both humidity cubes are registered in IRIS BI 
+PASS HumidityCube fact count = table rows (817) 
+PASS HumidityCube bands (hourly readings) = SQL 
+PASS KPI HighHumidityHoursShare is an SCO Business KPI definition on HumidityCube 
+PASS KPI HighHumidityHoursShare raw/base = SQL 
+PASS KPI HighHumidityHoursShare by month = SQL 
+PASS KPI WarehouseSustainedHighHumidity is an SCO Business KPI definition on LocationHumidityCube (base object Location) 
+PASS LocationHumidityCube has one fact per SCO location (17) 
+PASS state High -> KPI = 1 for the warehouse, at once (no wait for the scheduled cube task) 
+PASS state Normal -> KPI = 0 
+PASS configured rule: KPI = number of locations in state High in the status table 
+RESULT: ALL PASSED
+
+##### [2026-12-11 18:27:34 CST] Promise Check vs independent reference (gate for the entry points)
+PASS [default: asOf 2026-12-11, minDays 21] counts of open / promisable / short orders
+PASS [default: asOf 2026-12-11, minDays 21] order value promisable / short (9293.14 / 32068.74)
+PASS [default: asOf 2026-12-11, minDays 21] every short order: same order, queue position and short parts (300 orders)
+PASS [default: asOf 2026-12-11, minDays 21] every part: available, demand, allocated, remaining, short orders (16 parts)
+PASS [minDays 0] counts of open / promisable / short orders
+PASS [minDays 0] order value promisable / short (14712.03 / 26649.85)
+PASS [minDays 0] every short order: same order, queue position and short parts (230 orders)
+PASS [minDays 0] every part: available, demand, allocated, remaining, short orders (16 parts)
+PASS [asOf 2026-12-25] counts of open / promisable / short orders
+PASS [asOf 2026-12-25] order value promisable / short (7398.51 / 33963.37)
+PASS [asOf 2026-12-25] every short order: same order, queue position and short parts (321 orders)
+PASS [asOf 2026-12-25] every part: available, demand, allocated, remaining, short orders (16 parts)
+PASS all 400 open orders: /promise/check detail (lines, needs, usable stock, lots taken, shortage) equals the reference
+PASS four distinct sample orders found
+PASS sample 'first order in the queue' (95047ea9-9fd0-4ceb-8e75-c9608430761f, position 1, promisable): API detail equals the reference
+PASS sample 'promisable order that takes one part from two lots' (4a431035-2a40-4896-b4db-51237915f9fc, position 16, promisable): API detail equals the reference
+PASS sample 'first order that is short' (0c6bed45-8d5f-4f9c-96b7-d6db35225ca3, position 54, short): API detail equals the reference
+PASS sample 'late order short on several parts (stock expires before its ship date)' (60efc314-c879-4c18-a9bc-5d96cdea92c1, position 400, short): API detail equals the reference
+PASS inbound evidence per part (in transit: shipments, quantity, ETA range; open purchase orders: lines, quantity, date range) equals raw rows (16 parts)
+PASS short part of a short order carries the inbound evidence, incl. quantity in transit due by its ship date
+PASS inbound evidence does not change the allocation (counts unchanged)
+PASS orders whose committed ship date is already past (11) are checked with the snapshot date as ship date
+PASS   ... and the API reports shipDateUsed = snapshot date for such an order
+PASS shelf-life boundary: a lot with exactly minDays left on the ship date is not usable, with minDays - 1 it is
+PASS minDays 999: no lot is usable, every open order is short, nothing is allocated
+PASS exact fit: order at position 53 needs exactly what is left of a part and is promisable
+PASS a short order does not block the queue: 47 orders after the first short one (position 54) are promisable
+PASS   ... sample: order at position 55 is promisable although position 54 is short
+PASS the rule in force gives the API's count; other sequences give other counts (the result is a priority outcome, not a maximum)
+PASS a Closed order is not checked (status notChecked)
+PASS unknown order: HTTP 404
+PASS missing order: HTTP 400
+PASS bad asOf: HTTP 400
+PASS bad minDays: HTTP 400
+PASS conservation: stock allocated (1359) = needs of the promisable orders (1359); no lot goes negative
+RESULT: ALL RECONCILED
+
+##### [2026-12-11 18:28:15 CST] dashboard: every figure on the page vs raw rows
+PASS Page / console errors: page 0 vs independent 0
+PASS Late sales orders / total: page '213' vs independent '213'
+PASS Late sales orders / FullShip: page '120' vs independent '120'
+PASS Late sales orders / Open: page '11' vs independent '11'
+PASS Late sales orders / PartialShip: page '82' vs independent '82'
+PASS Late sales orders / not yet shipped in full: page '93' vs independent '93'
+PASS Closed revenue / value: page '$293,846.90' vs independent '$293,846.90'
+PASS Closed revenue / orders: page '2,950' vs independent '2,950'
+PASS Closed revenue / sum of order lines: page '293,846.90' vs independent '293,846.90'
+PASS Supplier on-time delivery / committed: page '59.6%' vs independent '59.6%'
+PASS Supplier on-time delivery / committed count: page '994' vs independent '994'
+PASS Suppliers / Cocoa Ridge Chocolatiers committed: page '67.0%' vs independent '67.0%'
+PASS Suppliers / Golden Oven Bakery committed: page '56.5%' vs independent '56.5%'
+PASS Suppliers / Harvest Hollow Nut Co. committed: page '61.8%' vs independent '61.8%'
+PASS Suppliers / North Pole Confections committed: page '55.6%' vs independent '55.6%'
+PASS Suppliers / Prairie Crunch Snacks committed: page '57.3%' vs independent '57.3%'
+PASS Suppliers / Ribbon & Box Packaging committed: page '60.2%' vs independent '60.2%'
+PASS Supplier on-time delivery / requested: page '82.8%' vs independent '82.8%'
+PASS Supplier on-time delivery / requested count: page '1,381' vs independent '1,381'
+PASS Suppliers / Cocoa Ridge Chocolatiers requested: page '89.5%' vs independent '89.5%'
+PASS Suppliers / Golden Oven Bakery requested: page '63.7%' vs independent '63.7%'
+PASS Suppliers / Harvest Hollow Nut Co. requested: page '92.7%' vs independent '92.7%'
+PASS Suppliers / North Pole Confections requested: page '94.4%' vs independent '94.4%'
+PASS Suppliers / Prairie Crunch Snacks requested: page '59.6%' vs independent '59.6%'
+PASS Suppliers / Ribbon & Box Packaging requested: page '97.4%' vs independent '97.4%'
+PASS Supplier on-time delivery / delivered shipments: page '1,667' vs independent '1,667'
+PASS Inventory lots by expiry / expired lots: page '8' vs independent '8'
+PASS Inventory lots by expiry / expired units available: page '5,091' vs independent '5,091'
+PASS Inventory lots by expiry / expiringSoon lots: page '54' vs independent '54'
+PASS Inventory lots by expiry / expiringSoon units available: page '64,569' vs independent '64,569'
+PASS Inventory lots by expiry / good lots: page '58' vs independent '58'
+PASS Inventory lots by expiry / good units available: page '53,123' vs independent '53,123'
+PASS Next lot to use / lot for PART001: page '179458b8-4e8d-4c9a-9d5d-e45fe68c8012' vs independent '179458b8-4e8d-4c9a-9d5d-e45fe68c8012'
+PASS Promise check / open orders: page '400' vs independent '400'
+PASS Promise check / promisable orders: page '100' vs independent '100'
+PASS Promise check / short orders: page '300' vs independent '300'
+PASS Promise check / order value covered: page '$9,293.14' vs independent '$9,293.14'
+PASS Promise check / orders short on PART001: page '218' vs independent '218'
+PASS Promise check / orders short on PART003: page '124' vs independent '124'
+PASS Promise check / orders short on PART016: page '107' vs independent '107'
+PASS Humidity chart / hours at or above 85%: page '135' vs independent '135'
+PASS Humidity chart / hours in the history: page '755' vs independent '755'
+PASS Warehouse humidity / current reading: page '72' vs independent '72'
+PASS Warehouse humidity / hours in a row at or above the threshold: page '0' vs independent '0'
+PASS Warehouse humidity / source of the readings: page 'GENERATED FIXTURE, not real weather' vs independent 'GENERATED FIXTURE, not real weather'
+PASS Warehouse humidity / state: page 'Normal' vs independent 'Normal'
+PASS Warehouse humidity / locations in state High (KPI): page '0' vs independent '0'
+RESULT: ALL MATCH (47 figures)
+
+##### [2026-12-11 18:28:46 CST] RESULT
+EVERYTHING PASSED. Humidity readings in this run are a GENERATED FIXTURE (weather source not reachable), not real weather.
+run_all exit=0
