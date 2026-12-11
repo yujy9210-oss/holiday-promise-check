@@ -43,6 +43,8 @@ ClassMethod Production() As %Status
     quit:$$$ISERR(sc) sc
     if prodName="" { quit $$$ERROR($$$GeneralError,"no production is configured in this namespace") }
     for sub="in","archive","work" { do ##class(%File).CreateDirectoryChain(..#HUMIDITYDIR_"/"_sub) }
+    // the collector runs on the host as another user and must be able to drop files here
+    do $zf(-100,"","chmod","777",..#HUMIDITYDIR_"/in")
     set prod=##class(Ens.Config.Production).%OpenId(prodName)
     set changed=0
     for i=1:1:prod.Items.Count() { set have(prod.Items.GetAt(i).Name)=1 }

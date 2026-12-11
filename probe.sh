@@ -56,14 +56,15 @@ grep -q "$SCO_IMAGE" "$CE_DIR/docker-compose.yml" || { fail "compose file does n
 if [ "${1:-}" = "--reset" ]; then
   step "1b. reset: remove containers and instance data"
   compose down
-  rm -rf "$CE_DIR/external"
+  # the instance data belongs to the container's IRIS user; without root, remove it through a container
+  rm -rf "$CE_DIR/external" 2>/dev/null || docker run --rm -u root --entrypoint sh -v "$CE_DIR:/w" "$SCO_IMAGE" -c 'rm -rf /w/external'
 fi
 
 step "2. data directory ownership (IRIS runs as a non-root user inside the container)"
 compose pull -q || { fail "image pull (is containers.intersystems.com reachable?)"; exit 1; }
 IRIS_UID=$(docker run --rm --entrypoint id "$SCO_IMAGE" -u)
 mkdir -p "$CE_DIR/external"
-chown -R "$IRIS_UID:$IRIS_UID" "$CE_DIR/external"
+chown -R "$IRIS_UID:$IRIS_UID" "$CE_DIR/external" 2>/dev/null || docker run --rm -u root --entrypoint chown -v "$CE_DIR/external:/e" "$SCO_IMAGE" -R "$IRIS_UID:$IRIS_UID" /e
 ls -ldn "$CE_DIR/external"
 
 step "3. docker compose up, wait for healthy   [acceptance 1]"
