@@ -1,30 +1,30 @@
-stored readings: [{'kind': 'current', 'n': 2, 'mn': '2026-12-11 08:45:00', 'mx': '2026-12-11 09:00:00', 'lo': 89, 'hi': 89}, {'kind': 'forecast', 'n': 63, 'mn': '2026-12-11 09:00:00', 'mx': '2026-12-13 23:00:00', 'lo': 52, 'hi': 91}, {'kind': 'hourly', 'n': 754, 'mn': '2026-11-10 00:00:00', 'mx': '2026-12-11 09:00:00', 'lo': 24, 'hi': 100}]
+stored readings: [{'kind': 'current', 'n': 1, 'mn': '2026-12-11 09:15:00', 'mx': '2026-12-11 09:15:00', 'lo': 89, 'hi': 89}, {'kind': 'forecast', 'n': 62, 'mn': '2026-12-11 10:00:00', 'mx': '2026-12-13 23:00:00', 'lo': 52, 'hi': 91}, {'kind': 'hourly', 'n': 754, 'mn': '2026-11-10 00:00:00', 'mx': '2026-12-11 09:00:00', 'lo': 24, 'hi': 100}]
 PASS readings from the external source are stored (current, 30 days hourly, 24+ forecast) 
 PASS source recorded as open-meteo 
-rule in force: {'locationId': 'LOC-WARE-001', 'configFrom': '*', 'threshold': 85, 'minHours': 12, 'lookAheadHours': 24}
+rule in force: {'locationId': 'LOC-WARE-001', 'configFrom': 'built-in', 'threshold': 85, 'minHours': 12, 'lookAheadHours': 24}
 PASS rule settings are served by GET /humidity/config 
   grid of 40 (threshold, minHours) rules: 23 high, 17 not high by the reference
 PASS sustained-high rule equals the independent reference on 40 (threshold, minHours) combinations 
-  threshold 89.0 minHours 1: HTTP 200 {"threshold": 89, "minHours": 1, "lookAheadHours": 24, "configFrom": "*", "currentHumidity": 89, "currentAt": "2026-12-11T09:00:00Z", "currentRunHours": 3, "humidityHigh": true, "sustained": {"start": "2026-12-11T07:00:00Z", "end": "2026-12-11T13:00:00Z", "phase": "ongoing", "hours": 7, "observedHours": 3, "forecastHours": 4, "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z"}, "issueAction": "created", "issueUid": "D5095B33-F541-11F1-B06C-56C95FB012AC"}
+  threshold 89.0 minHours 1: HTTP 200 {"threshold": 89, "minHours": 1, "lookAheadHours": 24, "configFrom": "built-in", "currentHumidity": 89, "currentAt": "2026-12-11T09:15:00Z", "currentRunHours": 3, "humidityHigh": true, "sustained": {"start": "2026-12-11T07:00:00Z", "end": "2026-12-11T13:00:00Z", "phase": "ongoing", "hours": 7, "observedHours": 3, "forecastHours": 4, "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z"}, "issueAction": "created", "issueUid": "FE61D1F4-F543-11F1-83AE-FE352B0DC19B"}
 PASS threshold equal to the current reading counts as high (>=), minHours 1 
 PASS exactly one open humidity issue for the warehouse 
-  issue: {"uid": "D5095B33-F541-11F1-B06C-56C95FB012AC", "description": "Humidity >=89% for 7h (ongoing) at LOC-WARE-001 from 2026-12-11 07:00 UTC, peak 91%, rule 1h", "issueCategory": "Humidity", "triggerType": "externalEvent", "triggerObjectId": "HumidityHigh", "impactedObjectType": "Location", "impactedObjectId": "LOC-WARE-001", "issueData": "{\"rule\":\"sustained\",\"threshold\":89,\"minHours\":1,\"hours\":7,\"phase\":\"ongoing\",\"start\":\"2026-12-11T07:00:00Z\",\"end\":\"2026-12-11T13:00:00Z\",\"peakHumidity\":91,\"currentHumidity\":89,\"currentAt\":\"2026-12-11T09:00:00Z\",\"source\":\"open-meteo\",\"assumption\":\"outdoor humidity as proxy\"}", "source": "open-meteo", "severity": 2, "urgency": 3, "status": "open", "recordCreatedTime": "2026-12-11T09:04:12.103Z", "lastUpdatedTime": "2026-12-11T09:04:12.103Z"}
+  issue: {"uid": "FE61D1F4-F543-11F1-83AE-FE352B0DC19B", "description": "Humidity >=89% for 7h (ongoing) at LOC-WARE-001 from 2026-12-11 07:00 UTC, peak 91%, rule 1h", "issueCategory": "Humidity", "triggerType": "externalEvent", "triggerObjectId": "HumidityHigh", "impactedObjectType": "Location", "impactedObjectId": "LOC-WARE-001", "issueData": "{\"rule\":\"sustained\",\"threshold\":89,\"minHours\":1,\"hours\":7,\"phase\":\"ongoing\",\"start\":\"2026-12-11T07:00:00Z\",\"end\":\"2026-12-11T13:00:00Z\",\"peakHumidity\":91,\"currentHumidity\":89,\"currentAt\":\"2026-12-11T09:15:00Z\",\"source\":\"open-meteo\",\"assumption\":\"outdoor humidity as proxy\"}", "source": "open-meteo", "severity": 2, "urgency": 3, "status": "open", "recordCreatedTime": "2026-12-11T09:19:40.463Z", "lastUpdatedTime": "2026-12-11T09:19:40.463Z"}
 PASS issue fields: triggerType=externalEvent, impactedObjectType=Location, category Humidity, description <= 128 chars, issueData JSON names the rule and the proxy assumption 
-  threshold 89.0 minHours 1: HTTP 200 {"threshold": 89, "minHours": 1, "lookAheadHours": 24, "configFrom": "*", "currentHumidity": 89, "currentAt": "2026-12-11T09:00:00Z", "currentRunHours": 3, "humidityHigh": true, "sustained": {"start": "2026-12-11T07:00:00Z", "end": "2026-12-11T13:00:00Z", "phase": "ongoing", "hours": 7, "observedHours": 3, "forecastHours": 4, "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z"}, "issueAction": "updated", "issueUid": "D5095B33-F541-11F1-B06C-56C95FB012AC"}
+  threshold 89.0 minHours 1: HTTP 200 {"threshold": 89, "minHours": 1, "lookAheadHours": 24, "configFrom": "built-in", "currentHumidity": 89, "currentAt": "2026-12-11T09:15:00Z", "currentRunHours": 3, "humidityHigh": true, "sustained": {"start": "2026-12-11T07:00:00Z", "end": "2026-12-11T13:00:00Z", "phase": "ongoing", "hours": 7, "observedHours": 3, "forecastHours": 4, "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z"}, "issueAction": "updated", "issueUid": "FE61D1F4-F543-11F1-83AE-FE352B0DC19B"}
 PASS re-evaluating while still high updates the same issue (no duplicate) 
 PASS GET /humidity/status shows High with the issue uid 
-  threshold 89.0 minHours 8: HTTP 200 {"threshold": 89, "minHours": 8, "lookAheadHours": 24, "configFrom": "*", "currentHumidity": 89, "currentAt": "2026-12-11T09:00:00Z", "currentRunHours": 3, "humidityHigh": false, "issueAction": "closed", "issueUid": "D5095B33-F541-11F1-B06C-56C95FB012AC"}
+  threshold 89.0 minHours 8: HTTP 200 {"threshold": 89, "minHours": 8, "lookAheadHours": 24, "configFrom": "built-in", "currentHumidity": 89, "currentAt": "2026-12-11T09:15:00Z", "currentRunHours": 3, "humidityHigh": false, "issueAction": "closed", "issueUid": "FE61D1F4-F543-11F1-83AE-FE352B0DC19B"}
 PASS same threshold but minHours longer than the run: not high, the open issue is closed 
 PASS closed issue has resolutionType=noLongerValid and a closeTime 
-  threshold 89.0 minHours 8: HTTP 200 {"threshold": 89, "minHours": 8, "lookAheadHours": 24, "configFrom": "*", "currentHumidity": 89, "currentAt": "2026-12-11T09:00:00Z", "currentRunHours": 3, "humidityHigh": false, "issueAction": "none"}
+  threshold 89.0 minHours 8: HTTP 200 {"threshold": 89, "minHours": 8, "lookAheadHours": 24, "configFrom": "built-in", "currentHumidity": 89, "currentAt": "2026-12-11T09:15:00Z", "currentRunHours": 3, "humidityHigh": false, "issueAction": "none"}
 PASS still not high and nothing open: no action 
 PASS GET /humidity/status shows Normal 
 
 # configuration
 PASS PUT /humidity/config for the location takes effect at once (issue created, configFrom = location) 
 PASS invalid settings: HTTP 400 
-  threshold None minHours None: HTTP 200 {"threshold": 85, "minHours": 12, "lookAheadHours": 24, "configFrom": "*", "currentHumidity": 89, "currentAt": "2026-12-11T09:00:00Z", "currentRunHours": 4, "humidityHigh": false, "issueAction": "closed", "issueUid": "D528278D-F541-11F1-B06C-56C95FB012AC"}
-PASS location override removed: back to the rule in force (85% for 12h, from *), result equals the reference: not high, issue closed 
+  threshold None minHours None: HTTP 200 {"threshold": 85, "minHours": 12, "lookAheadHours": 24, "configFrom": "built-in", "currentHumidity": 89, "currentAt": "2026-12-11T09:15:00Z", "currentRunHours": 4, "humidityHigh": false, "issueAction": "closed", "issueUid": "FED4BDD4-F543-11F1-83AE-FE352B0DC19B"}
+PASS location override removed: back to the rule in force (85% for 12h, from built-in), result equals the reference: not high, issue closed 
 
 # errors
 PASS unknown location: HTTP 404 

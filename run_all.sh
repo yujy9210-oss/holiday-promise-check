@@ -32,5 +32,6 @@ step "T1 KPI vs SQL";              runq t1 python3 checks/t1_reconcile.py
 step "T1 issues from KPI";         runq t1_issues python3 checks/t1_issues.py
 step "T3 humidity: Open-Meteo -> file -> production -> issue"; runq t3_file python3 checks/t3_file_test.py
 step "T3 humidity issue life cycle"; runq t3 python3 checks/t3_test.py
+step "T3 humidity cubes and Business KPIs vs SQL"; runq t3_kpi python3 checks/t3_kpi_test.py
 step "RESULT"; [ $RC -eq 0 ] && echo "EVERYTHING PASSED" || echo "SOMETHING FAILED"
 exit $RC

@@ -85,3 +85,25 @@ issue 可以 `DELETE /api/SC/scdata/v1/issues/{uid}`,KPI 可以 `DELETE .../kpi/
 - **Committed 与 Requested 两个口径差别很大**:按 committed 六家供应商都在 56%–67%,几乎分不出好坏;按 requested 有四家在 90% 以上,
   Golden Oven Bakery(63.7%)和 Prairie Crunch Snacks(59.6%)明显落后。
 - **发运的 requestedTimeOfArrival 与采购订单的 requestedDeliveryDate 逐单同日**(1777/1777);150 张 OPEN 采购订单还没有任何发运。
+
+## 8. 自建 cube 上的 SCO Business KPI(2026-12-11 实测)
+
+对象:`HumidityCube`(源 `HolidayPromise_Data.HumidityReading`)、`LocationHumidityCube`(源 `SC_Data.Location`,状态用 sourceExpression 取自 `HolidayPromise_Data.HumidityStatus`)。
+
+| 试验 | 结果 |
+|---|---|
+| `POST /api/SC/scbi/v1/kpi/definitions`,`cube` 指向自建 cube,`baseObject` 写任意名字(`HumidityReading`) | 200,定义保存成功 |
+| `GET kpi/values/<kpi>`、`?expandDimension=` | 200,取值与 SQL 一致(137 / 754;按月 73/504、64/250) |
+| `GET kpi/listings/<kpi>`,`baseObject` 不是 SC 数据对象 | 500 `<CLASS DOES NOT EXIST> SC.Core.API.Data.HumidityStatusApiImpl` |
+| `POST kpiissues`,`baseObject` 不是 SC 数据对象 | 500 `Table 'SC_DATA.HUMIDITYSTATUS' not found` |
+| cube 源改成 `SC.Data.Location`、`baseObject: "Location"`,再 `POST kpiissues` | 201 `newIssue:1`,issue `triggerType: KPI`、`impactedObjectType: Location`、`impactedObjectId: LOC-WARE-001` |
+| 同上,`GET kpi/listings/<kpi>` | 500 `<METHOD DOES NOT EXIST> GetRecordsWithIdSelect, SC.Core.API.Data.LocationApiImpl`(Location 对象不支持 KPI listing) |
+| 状态回到 Normal 后再 `POST kpiissues` | 201 `closedIssue:1`,issue 变 `closed`、`resolutionType: noLongerValid`、`resolutionUser: SYSTEM` |
+| 状态再次变 High 后 `POST kpiissues` | 201 `newIssue:0, existIssue:1`,**没有新 issue,也没有重新打开**;`SC.Core.Util.KpiIssueUtil.checkKpiIssueExist(kpi, uid)` 对已关闭的 issue 仍返回 1 |
+
+结论:
+
+- 自建 cube 可以承载真正的 SCO Business KPI(定义、取值、按维度展开都走 SCO 的 KPI API)。
+- issueKpi 只对 `SC_Data` 里的对象可用;同一 KPI + 同一对象的 issue 关闭后,条件再次成立不会再生成 issue。对"会反复出现"的告警(湿度)不能用 issueKpi,所以湿度 issue 由 `HolidayPromise.Humidity` 自己建/更新/关闭(`triggerType: externalEvent`),两个湿度 KPI 设为 `issueKpi: false` 只做监控。
+- 上面两条 500 和"关闭后不再生成"可以作为产品问题反馈(比赛有 bug 反馈加分,仓库 `intersystems-community/sco-bug-reports`);反馈是公开动作,**没有提交**。
+

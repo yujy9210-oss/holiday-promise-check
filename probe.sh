@@ -121,7 +121,11 @@ if [ -n "${SCO_PASSWORD:-}" ]; then
   echo "$R"
   if echo "$R" | grep -q '^HTTP 200$' && echo "$R" | grep -q '"uid":"PROD001"' && echo "$R" | grep -q '"name":"Classic Holiday Cookie Basket"' && echo "$R" | grep -q '"productBrand":"CrunchCo"'
   then pass "GET /api/SC/scdata/v1/products/PROD001"; else fail "products/PROD001"; fi
+  # the first call right after a fresh load has been seen to return 500 once; retry briefly
+  for try in 1 2 3 4 5; do
   R=$(curl -sS --noproxy '*' -u "$SCO_USER:$SCO_PASSWORD" -m 30 -o /dev/null -D - "$WEB/api/SC/scdata/v1/productinventories?productId=PART001&sortBy=expirationDate&pageSize=1000" | tr -d '\r' | grep -i -E '^HTTP|^returncount')
+    echo "$R" | grep -q ' 200' && break; echo "productinventories attempt $try -> $(echo $R)"; sleep 3
+  done
   echo "productinventories?productId=PART001 -> $(echo $R)"
   echo "$R" | grep -q ' 200' && pass "GET /api/SC/scdata/v1/productinventories" || fail "productinventories"
 fi

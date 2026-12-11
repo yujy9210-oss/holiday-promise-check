@@ -12,6 +12,9 @@ ClassMethod Run() As %Status
     quit:$$$ISERR(sc) sc
     set sc=..Production()
     write "production hosts: ",$select($$$ISOK(sc):"OK",1:$system.Status.GetErrorText(sc)),!
+    quit:$$$ISERR(sc) sc
+    set sc=..Cubes()
+    write "humidity cubes: ",$select($$$ISOK(sc):"OK",1:$system.Status.GetErrorText(sc)),!
     quit sc
 }
 
@@ -63,13 +66,37 @@ ClassMethod Production() As %Status
     }
     if changed {
         set sc=prod.%Save() quit:$$$ISERR(sc) sc
-        set sc=##class(Ens.Config.Production).SaveToClass(prod) quit:$$$ISERR(sc) sc
+        set sc=prod.SaveToClass() quit:$$$ISERR(sc) sc
         set sc=$system.OBJ.Compile(prodName,"ck-d") quit:$$$ISERR(sc) sc
     }
-    // Always reconcile the running production with its definition: the new hosts only start on an update.
-    if state=1,##class(Ens.Director).ProductionNeedsUpdate(.reason) {
-        set sc=##class(Ens.Director).UpdateProduction(60)
-        write "production updated: ",$select($$$ISOK(sc):"OK",1:$system.Status.GetErrorText(sc)),!
+    // Drop our handle on the configuration: compiling the production replaces the stored configuration object,
+    // and Ens.Director fails with <INVALID OREF> while a stale instance is still open in this process.
+    kill prod,item
+    // Reconcile the running production with its definition: the new hosts only start on an update.
+    // Right after the definition is compiled the update may not see the new items yet, so retry until
+    // both hosts are registered in the runtime (at most 30 seconds).
+    if state=1 {
+        for attempt=1:1:30 {
+            if ##class(Ens.Director).ProductionNeedsUpdate(.reason) {
+                set sc=##class(Ens.Director).UpdateProduction(60)
+                write "production updated (attempt ",attempt,"): ",$select($$$ISOK(sc):"OK",1:$system.Status.GetErrorText(sc)),!
+            }
+            quit:$$$ISERR(sc)
+            quit:($data(^Ens.Runtime("ConfigItem","Humidity File Service")))&&($data(^Ens.Runtime("ConfigItem","Humidity Ingest Process")))
+            hang 1
+        }
+        if $$$ISOK(sc),'$data(^Ens.Runtime("ConfigItem","Humidity File Service")) { set sc=$$$ERROR($$$GeneralError,"Humidity File Service did not start") }
+    }
+    quit sc
+}
+
+/// Build the two humidity cubes (full build; later changes are synchronised by HolidayPromise.Humidity).
+ClassMethod Cubes() As %Status
+{
+    set sc=$$$OK
+    for cube="HumidityCube","LocationHumidityCube" {
+        set sc=##class(%DeepSee.Utils).%BuildCube(cube,1,0)
+        quit:$$$ISERR(sc)
     }
     quit sc
 }

@@ -1,0 +1,22 @@
+{
+  "name": "WarehouseSustainedHighHumidity",
+  "label": "Locations with sustained high humidity",
+  "description": "Locations whose latest evaluation shows sustained high outdoor humidity (rule in HumidityConfig).",
+  "baseObject": "Location",
+  "status": "Active",
+  "type": "DeepSee",
+  "issueKpi": false,
+  "watchingThreshold": 1,
+  "warningThreshold": 1,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "LocationHumidityCube",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiConditions": ["[humidityState].[H1].[state].&[High]"],
+    "kpiDimensions": [
+      {"name": "location", "label": "Location", "cubeDimension": "[location].[H1].[locationId]"},
+      {"name": "phase", "label": "Phase", "cubeDimension": "[humidityPhase].[H1].[phase]"}
+    ]
+  }
+}

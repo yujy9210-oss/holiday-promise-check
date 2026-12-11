@@ -1,0 +1,24 @@
+{
+  "name": "HighHumidityHoursShare",
+  "label": "Share of hours with humidity at or above 85%",
+  "description": "Share of past hourly readings with outdoor relative humidity at or above 85% (weather source, proxy).",
+  "baseObject": "HumidityReading",
+  "status": "Active",
+  "type": "DeepSee",
+  "issueKpi": false,
+  "watchingThreshold": 15,
+  "warningThreshold": 30,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "HumidityCube",
+    "kpiMeasure": "%COUNT",
+    "valueType": "percentage",
+    "kpiConditions": ["[humidityBand].[H1].[band].&[AtOrAbove85]"],
+    "baseConditions": ["[kind].[H1].[kind].&[hourly]"],
+    "kpiDimensions": [
+      {"name": "location", "label": "Location", "cubeDimension": "[location].[H1].[locationId]"},
+      {"name": "month", "label": "Month", "cubeDimension": "[observedAt].[H1].[month]"},
+      {"name": "day", "label": "Day", "cubeDimension": "[observedAt].[H1].[day]"}
+    ]
+  }
+}

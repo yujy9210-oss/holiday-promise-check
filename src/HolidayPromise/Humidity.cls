@@ -6,6 +6,10 @@
 /// consecutive hours, counting observed hours up to now plus forecast hours inside the look-ahead window,
 /// and that run is still going on now or lies ahead. Settings: HolidayPromise.Data.HumidityConfig.
 ///
+/// Why the issue is written here and not by an issue-generating KPI: SCO 1.7.3 never raises a KPI issue
+/// again for the same KPI and object once an earlier one was closed (measured, see INTROSPECTION.md),
+/// and humidity comes back. The Business KPIs on the humidity cubes are therefore used for monitoring only.
+///
 /// Assumption (demo): the readings are OUTDOOR humidity at the warehouse coordinates from a public
 /// weather source. They are a proxy for storage conditions, not a measurement inside the warehouse.
 Class HolidayPromise.Humidity Extends %RegisteredObject
@@ -155,7 +159,19 @@ ClassMethod Evaluate(locationId As %String, threshold As %String = "", minHours 
     set st.issueUid=$select(high:eval.issueUid,1:""),st.source=source
     set sc=st.%Save()
     if $$$ISERR(sc) { set eval.statusError=$system.Status.GetErrorText(sc) }
+    do ..SyncCubes()
     quit $$$OK
+}
+
+/// Bring the humidity cubes up to date right away (they are small); the Business KPIs read the cubes.
+/// HumidityCube follows the readings table (DSTIME); LocationHumidityCube has one fact per location and
+/// is rebuilt, because its source rows (SC_Data.Location) do not change when the humidity state does.
+ClassMethod SyncCubes()
+{
+    try {
+        if ##class(%DeepSee.Utils).%CubeExists("HumidityCube") { do ##class(%DeepSee.Utils).%SynchronizeCube("HumidityCube",0) }
+        if ##class(%DeepSee.Utils).%CubeExists("LocationHumidityCube") { do ##class(%DeepSee.Utils).%BuildCube("LocationHumidityCube",0,0) }
+    } catch ex { }
 }
 
 /// Whole hours since the $HOROLOG epoch for a "YYYY-MM-DD HH:MM:SS" timestamp.

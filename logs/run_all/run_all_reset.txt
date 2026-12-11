@@ -1,5 +1,5 @@
 
-##### [2026-12-11 16:44:17 CST] probe.sh --reset
+##### [2026-12-11 17:17:19 CST] probe.sh --reset
 PASS: two containers healthy
 PASS: terminal session in namespace SC
 PASS: REST login as superuser, backend 1.7.3
@@ -9,30 +9,55 @@ PASS: GET /api/SC/scdata/v1/products/PROD001
 PASS: GET /api/SC/scdata/v1/productinventories
 ALL ACCEPTANCE CHECKS PASSED
 
-##### [2026-12-11 16:44:43 CST] compile classes, create web application
+##### [2026-12-11 17:17:45 CST] compile classes, create web application, add production hosts
+Compiling class HolidayPromise.Data.HumidityReading
 Compiling class HolidayPromise.Humidity
+Compiling class HolidayPromise.Data.HumidityConfig
+Compiling class HolidayPromise.Data.HumidityStatus
+Compiling class HolidayPromise.API.REST
+Compiling class HolidayPromise.Interop.HumidityRequest
+Compiling class HolidayPromise.Lots
 Compiling class HolidayPromise.Setup
 Compiling class Probe.Loader
-Compiling class HolidayPromise.Lots
+Compiling class HolidayPromise.Interop.HumidityResponse
 Compiling class Probe.Util
-Compiling class HolidayPromise.Data.HumidityReading
-Compiling class HolidayPromise.API.REST
+Compiling class HolidayPromise.Interop.HumidityFileService
+Compiling class HolidayPromise.Interop.HumidityIngestProcess
+Compiling class HolidayPromise.Analytics.LocationHumidityCube
+Compiling class HolidayPromise.Analytics.HumidityCube
+Compiling class HolidayPromise.Analytics.HumidityCube.Listing
+Compiling class HolidayPromise.Analytics.HumidityCube.Star2295447317
+Compiling class HolidayPromise.Analytics.HumidityCube.Starkind
+Compiling class HolidayPromise.Analytics.HumidityCube.Fact
+Compiling class HolidayPromise.Analytics.HumidityCube.StarlocationId
+Compiling class HolidayPromise.Analytics.HumidityCube.Starsource
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Listing
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Star102481169
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Fact
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Star2252784280
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Startype
+Compiling class HolidayPromise.Analytics.LocationHumidityCube.Staruid
 Load finished successfully.
 web application /api/holiday: OK
+production updated (attempt 1): OK
+production hosts: OK
+humidity cubes: OK
 
-##### [2026-12-11 16:44:44 CST] wait for the scheduled cube synchronisation (SupplyShipmentCube must hold all shipments)
-SupplyShipmentCube facts: 1777 (waited 40s)
+##### [2026-12-11 17:17:47 CST] wait for the scheduled cube synchronisation (SupplyShipmentCube must hold all shipments)
+SupplyShipmentCube facts: 1777 (waited 90s)
 
-##### [2026-12-11 16:45:25 CST] deploy KPI definitions
+##### [2026-12-11 17:19:18 CST] deploy KPI definitions
+HighHumidityHoursShare: HTTP 200
 InboundShipmentExpectedLate: HTTP 200
 SupplierLateDeliveryCommitted: HTTP 200
 SupplierOnTimeDeliveryCommitted: HTTP 200
 SupplierOnTimeDeliveryRequested: HTTP 200
+WarehouseSustainedHighHumidity: HTTP 200
 
-##### [2026-12-11 16:45:26 CST] data chain check
+##### [2026-12-11 17:19:19 CST] data chain check
 expect-0 checks run: 12
 
-##### [2026-12-11 16:45:30 CST] T2 next-expiring lot API
+##### [2026-12-11 17:19:24 CST] T2 next-expiring lot API
 PASS all 24 items match the reference with no parameters 
 PASS default asOf is the snapshot day 2026-12-11 and minDays is 21 
 PASS explicit asOf=2026-12-11 gives the same answer as the default 
@@ -50,7 +75,7 @@ PASS non-numeric minDays: HTTP 400 with an error message
 PASS no credentials: HTTP 401 
 RESULT: 15 passed, 0 failed
 
-##### [2026-12-11 16:45:33 CST] T1 KPI vs SQL
+##### [2026-12-11 17:19:27 CST] T1 KPI vs SQL
 PASS per-supplier numerators and denominators equal SQL for all four KPIs 
 PASS total on-time vs committed 
 PASS total on-time vs requested 
@@ -59,7 +84,7 @@ PASS total in transit and expected late
 PASS delivered + in transit = all shipments 
 RESULT: all reconciled
 
-##### [2026-12-11 16:45:35 CST] T1 issues from KPI
+##### [2026-12-11 17:19:28 CST] T1 issues from KPI
 POST /api/SC/scbi/v1/kpiissues -> HTTP 201 {"kpi":"InboundShipmentExpectedLate","totalImpactedRecords":23,"newIssue":23,"existIssue":0,"closedIssue":0}
 PASS first run: HTTP 201 and totalImpactedRecords equals SQL count 
 PASS one open issue per impacted shipment, same shipment ids as SQL 
@@ -69,29 +94,60 @@ PASS second run creates no duplicates
 PASS still exactly one open issue per shipment 
 RESULT: ok
 
-##### [2026-12-11 16:45:36 CST] T3 humidity collection
-location LOC-WARE-001 (CrunchCo Distribution Center, Harrisburg PA) at 40.26407, -76.79541
-open-meteo: current 89% at 2026-12-11T08:45Z, 63 hourly forecast readings
-POST /api/holiday/humidity/readings -> HTTP 200
-{"locationId":"LOC-WARE-001","source":"open-meteo","readings":{"inserted":64,"updated":0,"rejected":0},"evaluation":{"threshold":80,"lookAheadHours":24,"currentHumidity":89,"currentAt":"2026-12-11T08:45:00Z","peakHumidity":91,"peakAt":"2026-12-11T11:00:00Z","peakKind":"forecast","humidityHigh":true,"issueAction":"created","issueUid":"401557FA-F53F-11F1-B70C-2EAB3F66FE61"}}
+##### [2026-12-11 17:19:29 CST] T3 humidity: Open-Meteo -> file -> production -> issue
+PASS production has the enabled file service and ingest process 
+PASS the service uses the standard EnsLib.File.InboundAdapter 
+PASS collector fetched Open-Meteo and dropped a file 
+PASS the production processed the file (response 200 OK) 
+PASS 1 current + 30 days of hourly history + 24 or more forecast readings were stored, none rejected 
+PASS the process evaluated the humidity rule 
+PASS humidity not high -> no open humidity issue 
+PASS the file left the drop directory 
+PASS the file was archived 
+PASS message trace: Humidity File Service -> Humidity Ingest Process carrying HumidityRequest 
+PASS malformed file -> 400, nothing stored 
+PASS malformed file -> error entry in the production event log 
+PASS unknown location -> rejected (not 200) 
+PASS bad files changed neither the readings nor the open issue 
+PASS drop directory is empty again 
+RESULT: ALL PASSED
 
-##### [2026-12-11 16:45:43 CST] T3 humidity issue tests
-PASS readings from the external source are stored (1+ current, 24+ forecast) 
+##### [2026-12-11 17:19:35 CST] T3 humidity issue life cycle
+PASS readings from the external source are stored (current, 30 days hourly, 24+ forecast) 
 PASS source recorded as open-meteo 
-PASS peak equals max(current, forecast within 24h) computed in SQL 
-PASS threshold equal to the peak counts as high 
+PASS rule settings are served by GET /humidity/config 
+PASS sustained-high rule equals the independent reference on 40 (threshold, minHours) combinations 
+PASS threshold equal to the current reading counts as high (>=), minHours 1 
 PASS exactly one open humidity issue for the warehouse 
-PASS issue fields: triggerType=externalEvent, impactedObjectType=Location, category Humidity, description <= 128 chars, issueData is JSON 
+PASS issue fields: triggerType=externalEvent, impactedObjectType=Location, category Humidity, description <= 128 chars, issueData JSON names the rule and the proxy assumption 
 PASS re-evaluating while still high updates the same issue (no duplicate) 
-PASS threshold just above the peak: not high, the open issue is closed 
+PASS GET /humidity/status shows High with the issue uid 
+PASS same threshold but minHours longer than the run: not high, the open issue is closed 
 PASS closed issue has resolutionType=noLongerValid and a closeTime 
 PASS still not high and nothing open: no action 
-PASS back to the default threshold 80: a new issue is created 
+PASS GET /humidity/status shows Normal 
+PASS PUT /humidity/config for the location takes effect at once (issue created, configFrom = location) 
+PASS invalid settings: HTTP 400 
+PASS location override removed: back to the rule in force (85% for 12h, from built-in), result equals the reference: not high, issue closed 
 PASS unknown location: HTTP 404 
 PASS missing fields: HTTP 400 
 PASS invalid JSON body: HTTP 400 
 PASS out-of-range humidity, bad timestamp and bad kind are rejected and nothing is stored 
 RESULT: ok
 
-##### [2026-12-11 16:45:44 CST] RESULT
+##### [2026-12-11 17:19:41 CST] T3 humidity cubes and Business KPIs vs SQL
+PASS both humidity cubes are registered in IRIS BI 
+PASS HumidityCube fact count = table rows (817) 
+PASS HumidityCube bands (hourly readings) = SQL 
+PASS KPI HighHumidityHoursShare is an SCO Business KPI definition on HumidityCube 
+PASS KPI HighHumidityHoursShare raw/base = SQL 
+PASS KPI HighHumidityHoursShare by month = SQL 
+PASS KPI WarehouseSustainedHighHumidity is an SCO Business KPI definition on LocationHumidityCube (base object Location) 
+PASS LocationHumidityCube has one fact per SCO location (17) 
+PASS state High -> KPI = 1 for the warehouse, at once (no wait for the scheduled cube task) 
+PASS state Normal -> KPI = 0 
+PASS configured rule: KPI = number of locations in state High in the status table 
+RESULT: ALL PASSED
+
+##### [2026-12-11 17:19:42 CST] RESULT
 EVERYTHING PASSED

@@ -60,6 +60,7 @@ SCO_PASSWORD='<superuser 口令>' ./run_all.sh           # 在现有实例上重
 - 测试 `checks/t3_test.py`(19 项):规则结果与独立 Python 参考实现在 40 组(阈值,时长)上逐一比对;用一次性规则覆盖驱动 建 → 更新 → 关闭 → 重建;配置接口。
 - 按当前真实读数和默认规则,仓库状态是 Normal(≥85% 只连续了 4 小时),没有打开的湿度 issue;这是规则的真实结果,不是故障。
 - 采集(访问外网)在宿主机上跑:SCO 容器内没有 DNS,也走不了会话代理;进入 IRIS 的那一段走 production 文件入站。
+- cube 与 Business KPI:`HumidityCube`(每条读数一个事实)上的 KPI `HighHumidityHoursShare`(逐小时读数中 ≥85% 的占比,137 / 754 = 18.2%),`LocationHumidityCube`(每个 SCO 库位一个事实,带最新湿度状态)上的 KPI `WarehouseSustainedHighHumidity`(处于持续高湿的库位数)。两个都是通过 SCO KPI API 定义和取值的 Business KPI,`issueKpi: false`:实测 SCO 1.7.3 的 KPI issue 关闭后同一对象不会再次生成(见 `INTROSPECTION.md` 第 8 节),所以湿度 issue 仍由本项目代码维护。每次评估后 cube 立即同步。测试 `checks/t3_kpi_test.py`(11 项,cube、KPI 与 SQL 对账)。
 - 文件入站测试 `checks/t3_file_test.py`(14 项,含 31 天历史回填):真实采集文件、损坏文件、未知库位文件。
 
 ## 其他文件

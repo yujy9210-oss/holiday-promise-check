@@ -3,6 +3,9 @@
 Class HolidayPromise.Data.HumidityReading Extends %Persistent [ SqlTableName = HumidityReading ]
 {
 
+/// Changes are recorded for cube synchronisation
+Parameter DSTIME = "AUTO";
+
 /// SC_Data.Location uid
 Property locationId As %String(MAXLEN = 256) [ Required ];
 

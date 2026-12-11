@@ -2,23 +2,23 @@ production items: [{'Name': 'Humidity File Service', 'ClassName': 'HolidayPromis
 PASS production has the enabled file service and ingest process 
 PASS the service uses the standard EnsLib.File.InboundAdapter 
 location LOC-WARE-001 (CrunchCo Distribution Center, Harrisburg PA) at 40.26407, -76.79541
-open-meteo: current 89% at 2026-12-11T09:00Z, 754 past hourly readings, 62 hourly forecast readings
-dropped humidity_LOC-WARE-001_20261211T0900_1796979844.json into /home/user/holiday-promise-check/sco-community-setup-example/external/humidity/in for the Humidity File Service
+open-meteo: current 89% at 2026-12-11T09:15Z, 754 past hourly readings, 62 hourly forecast readings
+dropped humidity_LOC-WARE-001_20261211T0915_1796980770.json into /home/user/holiday-promise-check/sco-community-setup-example/external/humidity/in for the Humidity File Service
 PASS collector fetched Open-Meteo and dropped a file 
-response after 1.0s: {'ID': 12, 'HttpStatus': '200 OK', 'Inserted': 0, 'Updated': 817, 'Rejected': 0, 'IssueAction': 'none', 'IssueUid': ''}
+response after 2.1s: {'ID': 2, 'HttpStatus': '200 OK', 'Inserted': 817, 'Updated': 0, 'Rejected': 0, 'IssueAction': 'none', 'IssueUid': ''}
 PASS the production processed the file (response 200 OK) 
 PASS 1 current + 30 days of hourly history + 24 or more forecast readings were stored, none rejected 
-  evaluation: {"threshold": 85, "minHours": 12, "lookAheadHours": 24, "configFrom": "*", "currentHumidity": 89, "currentAt": "2026-12-11T09:00:00Z", "currentRunHours": 4, "humidityHigh": false, "issueAction": "none"}
+  evaluation: {"threshold": 85, "minHours": 12, "lookAheadHours": 24, "configFrom": "built-in", "currentHumidity": 89, "currentAt": "2026-12-11T09:15:00Z", "currentRunHours": 4, "humidityHigh": false, "issueAction": "none"}
 PASS the process evaluated the humidity rule 
 PASS humidity not high -> no open humidity issue 
 PASS the file left the drop directory 
 PASS the file was archived 
-message headers: [{'ID': 10, 'SessionId': 10, 'SourceConfigName': 'Humidity File Service', 'TargetConfigName': 'Humidity Ingest Process', 'MessageBodyClassName': 'HolidayPromise.Interop.HumidityRequest', 'Status': 9, 'IsError': False}]
+message headers: [{'ID': 4, 'SessionId': 4, 'SourceConfigName': 'Humidity File Service', 'TargetConfigName': 'Humidity Ingest Process', 'MessageBodyClassName': 'HolidayPromise.Interop.HumidityRequest', 'Status': 9, 'IsError': False}]
 PASS message trace: Humidity File Service -> Humidity Ingest Process carrying HumidityRequest 
-malformed file response after 2.1s: {'ID': 14, 'HttpStatus': '400 Bad Request', 'Inserted': 0, 'Updated': 0, 'Rejected': 0, 'IssueAction': '', 'IssueUid': '', 'Result': {'error': 'file is not valid JSON'}}
+malformed file response after 1.0s: {'ID': 4, 'HttpStatus': '400 Bad Request', 'Inserted': 0, 'Updated': 0, 'Rejected': 0, 'IssueAction': '', 'IssueUid': '', 'Result': {'error': 'file is not valid JSON'}}
 PASS malformed file -> 400, nothing stored 
 PASS malformed file -> error entry in the production event log 
-unknown location response after 2.1s: {'ID': 16, 'HttpStatus': '404 Not Found', 'Inserted': 0, 'Updated': 0, 'Rejected': 0, 'IssueAction': '', 'IssueUid': '', 'Result': {'error': "unknown location 'LOC-NOPE'"}}
+unknown location response after 2.0s: {'ID': 6, 'HttpStatus': '404 Not Found', 'Inserted': 0, 'Updated': 0, 'Rejected': 0, 'IssueAction': '', 'IssueUid': '', 'Result': {'error': "unknown location 'LOC-NOPE'"}}
 PASS unknown location -> rejected (not 200) 
 PASS bad files changed neither the readings nor the open issue 
 PASS drop directory is empty again 

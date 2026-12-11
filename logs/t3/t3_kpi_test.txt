@@ -1,0 +1,17 @@
+PASS both humidity cubes are registered in IRIS BI 
+PASS HumidityCube fact count = table rows (817) 
+  hourly readings per band, cube: {'Below70': 376, 'From70To85': 241, 'AtOrAbove85': 137} sql: {'AtOrAbove85': 137, 'Below70': 376, 'From70To85': 241}
+PASS HumidityCube bands (hourly readings) = SQL 
+PASS KPI HighHumidityHoursShare is an SCO Business KPI definition on HumidityCube 
+  KPI value {'label': 'kpi', 'value': 19, 'details': {'rawValue': 137, 'baseValue': 754}}  | SQL 137 / 754
+PASS KPI HighHumidityHoursShare raw/base = SQL 
+  by month, KPI: {'Nov-2026': (73, 504), 'Dec-2026': (64, 250)} sql: {'Nov-2026': (73, 504), 'Dec-2026': (64, 250)}
+PASS KPI HighHumidityHoursShare by month = SQL 
+PASS KPI WarehouseSustainedHighHumidity is an SCO Business KPI definition on LocationHumidityCube (base object Location) 
+PASS LocationHumidityCube has one fact per SCO location (17) 
+  forced High: evaluation humidityHigh=True, KPI 1 {'LOC-WARE-001': 1}, status table High rows 1
+PASS state High -> KPI = 1 for the warehouse, at once (no wait for the scheduled cube task) 
+PASS state Normal -> KPI = 0 
+  configured rule (85% for 12h): humidityHigh=False, KPI 0
+PASS configured rule: KPI = number of locations in state High in the status table 
+RESULT: ALL PASSED
