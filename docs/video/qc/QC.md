@@ -1,6 +1,6 @@
 # Video quality check
 
-File: `docs/video/holiday-promise-check.mp4`, recorded 2026-12-11 on the instance built by the third final run of commit "Video: profile shot, slower voice, docs" (see `docs/SHA_MAP.md`).
+File: `docs/video/holiday-promise-check.mp4`, recorded 2026-12-11 on the instance built by the third final run of commit `ea92ead` (`50e4016` before the history rewrite, see `docs/SHA_MAP.md`).
 
 | Check | Tool | Result |
 |---|---|---|

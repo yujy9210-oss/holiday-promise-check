@@ -190,7 +190,7 @@ Only official material was used: the SCO documentation, the two official reposit
 
 ## Evidence
 
-The code of commit `50e4016` was run three times in a row from a fresh clone, each time rebuilding the instance from nothing (`./run_all.sh --reset`), as a non-root user with UID 1234 and without `sudo`: 176 checks passed and none failed or were skipped in each run. Logs: `logs/final/`. Later commits add only these logs, the regenerated reconciliation documents and screenshot, and the prepared video.
+The code of commit `ea92ead` was run three times in a row from a fresh clone, each time rebuilding the instance from nothing (`./run_all.sh --reset`), as a non-root user with UID 1234 and without `sudo`: 176 checks passed and none failed or were skipped in each run. Logs: `logs/final/`. The logs name that commit by the id it had before the commit messages were cleaned up (`50e4016`); `docs/SHA_MAP.md` maps old ids to new ones, the content is identical. Later commits add logs, regenerated reconciliation documents, the prepared video, the license and drafts; the last full run after them is in `logs/final/run_after_rewrite.txt`.
 
 ## License
 
