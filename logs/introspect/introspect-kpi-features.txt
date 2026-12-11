@@ -1,0 +1,25 @@
+### C. %OR set as condition (on-time = Early or OnTime)
+HTTP 200
+{"name":"ProbeOrSet","type":"DeepSee","baseObject":"SupplyShipment","status":"Active","deepseeKpiSpec":{"namespace":"SC","cube":"SupplyShipmentCube","kpiMeasure":"%COUNT","valueType":"percentage","kpi
+HTTP 200
+{"kpiName":"ProbeOrSet","values":[{"label":"kpi","value":60,"details":{"rawValue":994,"baseValue":1667}}]}
+### D. expandDimension
+HTTP 200
+{"kpiName":"ProbeVtpercentage","expandDimension":"supplier","values":[{"label":"Cocoa Ridge Chocolatiers","value":33,"details":{"rawValue":91,"baseValue":276}},{"label":"Golden Oven Bakery","value":44,"details":{"rawValue":127,"baseValue":292}},{"label":"Harvest Hollow Nut Co.","value":39,"details":{"rawValue":99,"baseValue":259}},{"label":"North Pole Confections","value":45,"details":{"rawValue":135,"baseValue":304}},{"label":"Prairie Crunch Snacks","value":43,"details":{"rawValue":114,"baseValue":267}},{"label":"Ribbon & Box Packaging","value":40,"details":{"rawValue":107,"baseValue":269}}]}
+### E. kpiFilter
+HTTP 200
+{"kpiName":"ProbeVtpercentage","kpiFilter":[{"dimension":"supplier","value":"Golden Oven Bakery"}],"values":[{"label":"kpi","value":44,"details":{"rawValue":127,"baseValue":292}}]}
+### F. listings
+HTTP 200
+[{"recordCreatedTime":"2026-12-11T07:37:28.416Z","lastUpdatedTime":"2026-12-11T07:37:28.416Z","requestedTimeOfArrival":"2026-12-02T09:00:00Z","committedTimeOfArrival":"2026-11-29T09:00:00Z","actualShipDate":"2026-11-23T09:00:00Z","estimatedTimeOfArrival":"2026-11-27T09:00:00Z","actualTimeOfArrival":"2026-11-30T09:00:00Z","status":"Delivered","uid":"d21961d6-5391-43c9-bde4-736a0ca8114b","supplierId":"SUP-0005","carrierId":"CAR003","originLocationId":"SUP-0005","destinationLocationId":"LOC-WARE-001","lineItems":[{"lineNumber":"10","uid":"d21961d6-5391-43c9-bde4-736a0ca8114b-10","quantityShipped":222,"purchaseOrderId":"a3e77869-1944-4dfe-9697-b526aca2fc3f","unitOfMeasure":"Each","purchaseOrderL
+### G. issueKpi=true
+HTTP 200
+{"name":"ProbeIssueKpi","label":"probe issue kpi","type":"DeepSee","baseObject":"SupplyShipment","status":"Active","issueKpi":true,"defaultIssueSeverity":2,"deepseeKpiSpec":{"namespace":"SC","cube":"SupplyShipmentCube","kpiMeasure":"%COUNT","valueType":"raw","kpiConditions":["[actualTimeOfArrival].[H1].[value].&[<null>]","[estimatedVsCommittedDelivery].[H1].[status].&[Late]","[supplier].[H1].[name].&[Golden Oven Bakery]"]}}
+HTTP 200
+{"kpiName":"ProbeIssueKpi","values":[{"label":"kpi","value":3}]}
+--- POST kpiissues
+HTTP 201
+{"kpi":"ProbeIssueKpi","totalImpactedRecords":3,"newIssue":3,"existIssue":0,"closedIssue":0}
+--- issues
+HTTP 200
+[{"uid":"95E2E685-F53D-11F1-B2AE-8A56A84B42EE","triggerType":"KPI","triggerObjectId":"ProbeIssueKpi","impactedObjectType":"SupplyShipment","impactedObjectId":"e1c0c46b-129c-417b-9ebd-78c1ff1ae020","severity":2,"status":"open","recordCreatedTime":"2026-12-11T08:33:48.168Z","lastUpdatedTime":"2026-12-11T08:33:48.168Z"},{"uid":"95E2D016-F53D-11F1-B2AE-8A56A84B42EE","triggerType":"KPI","triggerObjectId":"ProbeIssueKpi","impactedObjectType":"SupplyShipment","impactedObjectId":"a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0","severity":2,"status":"open","recordCreatedTime":"2026-12-11T08:33:48.167Z","lastUpdatedTime":"2026-12-11T08:33:48.167Z"}]

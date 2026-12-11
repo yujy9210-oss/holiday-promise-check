@@ -1,0 +1,61 @@
+## SupplyShipmentCube / [supplier].[H1].[name]
+Cocoa Ridge Chocolatiers	296
+Golden Oven Bakery	313
+Harvest Hollow Nut Co.	282
+North Pole Confections	317
+Prairie Crunch Snacks	285
+Ribbon & Box Packaging	284
+## SupplyShipmentCube / [status].[H1].[status]
+Delivered	1667
+Shipped	110
+## SupplyShipmentCube / [actualTimeOfArrival].[H1].[value]
+Delivered	1667
+InTransit {key=<null>}	110
+## SupplyShipmentCube / [actualVsCommittedDelivery].[H1].[status]
+Early	841
+OnTime	241
+Late	695
+## SupplyShipmentCube / [actualVsRequestedDelivery].[H1].[status]
+Early	1198
+OnTime	270
+Late	309
+## SupplyShipmentCube / [estimatedVsCommittedDelivery].[H1].[status]
+Early	737
+OnTime	319
+Late	721
+## SupplyShipmentCube / [estimatedVsRequestedDelivery].[H1].[status]
+Early	1021
+OnTime	204
+Late	552
+## SupplyShipmentCube / [predictedVsCommittedDelivery].[H1].[status]
+Unknown {key=<null>}	1777
+## SupplyShipmentCube / [transportMode].[H1].[mode]
+Unknown {key=<null>}	1722
+Rail	25
+Truck	30
+## SupplyShipmentCube / [carrier].[H1].[name]
+DHL	527
+FedEx	590
+UPS	660
+## ProductInventoryCube / [expirationStatus].[H1].[status]
+Expired	8
+Expiring	17
+Good	95
+## ProductInventoryCube / [inventoryStatus].[H1].[status]
+<null>	120
+## ProductInventoryCube / [inventoryType].[H1].[inventoryType]
+<null>	120
+## ProductInventoryCube / [expirationDateHierarchy].[H1].[month]
+Nov-2026 {key=202611}	4
+Dec-2026 {key=202612}	55
+Jan-2027 {key=202701}	53
+Jan-2028 {key=202801}	1
+Feb-2028 {key=202802}	1
+Apr-2028 {key=202804}	1
+May-2028 {key=202805}	1
+Aug-2028 {key=202808}	1
+Oct-2028 {key=202810}	1
+Nov-2028 {key=202811}	1
+Dec-2028 {key=202812}	1
+## ProductInventoryCube / [siteLocationHierarchy].[H1].[siteLocationId]
+LOC-WARE-001	120

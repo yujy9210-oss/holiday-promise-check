@@ -1,0 +1,76 @@
+# 内省结论(2026-12-11 16:32–16:34 CST,实例 SCO CE 2026.1-1.7.3)
+
+全部为本地实例实测,原始输出在 `logs/introspect/`。探针 KPI 和探针 issue 已删除,实例回到零 KPI、零 issue。
+
+## 1. cube 维度成员
+
+`SupplyShipmentCube`(1777 行;度量只有 `%COUNT`):
+
+| 维度层级 | 成员(计数) |
+|---|---|
+| `[supplier].[H1].[name]` | Cocoa Ridge Chocolatiers 296、Golden Oven Bakery 313、Harvest Hollow Nut Co. 282、North Pole Confections 317、Prairie Crunch Snacks 285、Ribbon & Box Packaging 284 |
+| `[status].[H1].[status]` | Delivered 1667、Shipped 110 |
+| `[actualTimeOfArrival].[H1].[value]` | `&[Delivered]` 1667、`&[<null>]`(显示为 InTransit)110 |
+| `[actualVsCommittedDelivery].[H1].[status]` | Early 841、OnTime 241、Late 695 |
+| `[actualVsRequestedDelivery].[H1].[status]` | Early 1198、OnTime 270、Late 309 |
+| `[estimatedVsCommittedDelivery].[H1].[status]` | Early 737、OnTime 319、Late 721 |
+| `[estimatedVsRequestedDelivery].[H1].[status]` | Early 1021、OnTime 204、Late 552 |
+| `[predictedVs*Delivery]` | 全部 Unknown(数据集没有 predictedTimeOfArrival) |
+| `[transportMode].[H1].[mode]` | Unknown 1722、Rail 25、Truck 30 |
+| `[carrier].[H1].[name]` | DHL 527、FedEx 590、UPS 660 |
+
+口径(来自 cube 定义 `SC.Core.Analytics.Cube.SupplyShipmentCube`):
+- 状态 = 迟到小时数分段:`(,-8)` Early、`[-8,8]` OnTime、`(8,)` Late。**OnTime 是 ±8 小时窗口。**
+- `actualVs*` 用 `getHoursLateWithDefaultActual`:**没有实际到货时间的在途货用"当前时间"代替**。
+  所以 `actualVs*` 三个成员加起来是 1777 而不是 1667,在途的 110 条也被归了类,而且结果随系统时钟变化。
+  做供应商准时率必须加 `[actualTimeOfArrival].[H1].[value].&[Delivered]` 条件。
+
+`ProductInventoryCube`(120 行):
+
+| 维度层级 | 成员(计数) |
+|---|---|
+| `[expirationStatus].[H1].[status]` | Expired 8、Expiring 17、Good 95 |
+| `[inventoryStatus]`、`[inventoryType]` | 全部 `<null>` |
+| `[expirationDateHierarchy].[H1].[month]` | 2026-11:4、2026-12:55、2027-01:53、2028 年 8 个月各 1 |
+| `[siteLocationHierarchy].[H1].[siteLocationId]` | LOC-WARE-001 120 |
+
+口径:`getDaysBefore(expirationDate)` 相对**当前系统时间**分段,`(,0]` Expired、`(0,7]` Expiring、`(7,)` Good。
+cube 的 "Expiring" 是 7 天,不是比赛要求的 21 天,且依赖系统时钟;T2 的 21 天规则必须自己实现。
+
+## 2. KPI POST:`percent` 还是 `percentage`
+
+| 请求 | 结果 |
+|---|---|
+| `valueType: "percent"`(官方示例页写法) | `HTTP 400 {"Status":"Error","Message":"Invalid JSON input"}` |
+| `valueType: "percentage"` | `HTTP 200`,值 `{"value":41,"details":{"rawValue":673,"baseValue":1667}}` |
+| `valueType: "raw"` | `HTTP 200`,值 `673` |
+| `valueType: "bogus"` | `HTTP 400 Invalid JSON input` |
+
+**必须写 `percentage`。** 百分比的 `value` 是整数(673/1667 = 40.37% 返回 41),精确值要用 `details.rawValue / details.baseValue` 自己算。
+百分比的分子 = `kpiConditions` AND `baseConditions`。
+
+## 3. namespace
+
+`POST /api/scbi/v1/kpi/definitions`(官方示例页写法)→ `HTTP 404 Not Found`。
+`POST /api/SC/scbi/v1/kpi/definitions` → 200。**URL 必须带命名空间**;定义体里的 `"namespace": "SC"` 照常写。
+
+## 4. KPI 其他特性
+
+- 集合条件可用:`%OR({[..].&[Early],[..].&[OnTime]})` 作为一个 `kpiConditions` 元素,200,值 994/1667。
+- `?expandDimension=supplier`:按供应商返回 `value` 加 `details.rawValue/baseValue`。
+- `?kpiFilter=(supplier,Golden%20Oven%20Bakery)`:200,127/292。
+- `kpi/listings/{name}`:返回 SupplyShipment 完整记录,含 `lineItems`。
+
+## 5. issueKpi
+
+`"issueKpi": true, "defaultIssueSeverity": 2` 的 KPI 创建成功;`POST /api/SC/scbi/v1/kpiissues {"kpi":"ProbeIssueKpi"}` 返回
+`HTTP 201 {"kpi":"ProbeIssueKpi","totalImpactedRecords":3,"newIssue":3,"existIssue":0,"closedIssue":0}`。
+生成的 issue:`triggerType: "KPI"`、`triggerObjectId: <KPI 名>`、`impactedObjectType: "SupplyShipment"`、`impactedObjectId: <shipment uid>`、`severity: 2`、`status: "open"`。
+issue 可以 `DELETE /api/SC/scdata/v1/issues/{uid}`,KPI 可以 `DELETE .../kpi/definitions/{name}`。
+
+## 6. IRIS BI 的 KPI 数据源
+
+创建了 4 个 SCO KPI 之后,`GET /api/deepsee/v3/SC/Info/KPIs` 仍只列出 `Ens/DeepSee/ActivityVolumeAndDurationKPI`。
+**SCO 的 Business KPI 不会出现在 IRIS BI 的 KPI 数据源里**,不能直接拖进 User Portal 的 dashboard widget。
+实例里也没有任何预置 pivot table;预置 dashboard 只有 Ens 的活动量看板。
+看板要么用基于 cube 的 pivot table,要么写一个 `%DeepSee.KPI` 包装类,要么自建前端调 `scbi/v1/kpi/values`。

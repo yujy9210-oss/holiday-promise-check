@@ -1,0 +1,92 @@
+### GET /api/deepsee/v3/SC/Info/KPIs
+HTTP 200
+{"Info":{"Error":"","SourceType":"kpi"},"Result":{"KPIs":[{"name":"Ens/DeepSee/ActivityVolumeAndDurationKPI","caption":"Activity Volume And Duration","lastModified":"1840-12-31","type":"kpi"}]}}
+### GET /api/deepsee/v3/SC/Info/Dashboards
+HTTP 200
+{"Info":{"Error":""},"Result":{"Dashboards":[{"fullName":"Ens/Analytics/ActivityVolumeAndDuration","name":"ActivityVolumeAndDuration","lastModified":"2026-10-01 13:40:23","itemType":"dashboard"}]}}
+### GET /api/deepsee/v3/SC/Info/Pivots
+HTTP 200
+{"Info":{"Error":{"ErrorCode":"20107","ErrorMessage":"ERROR #20107: No pivots available"},"BaseCube":"","Hidden":"","SourceType":"pivot"},"Result":{}}
+### GET /api/deepsee/v3/SC/Info/NamedFilters/SupplyShipmentCube
+HTTP 200
+{"Info":{"Error":{"ErrorCode":"20114","ErrorMessage":"ERROR #20114: No named filters available for SupplyShipmentCube"},"BaseCube":"SupplyShipmentCube"},"Result":{}}
+KPICLASSES sqlcode=-14
+SCCLASS SC.Core.API.ApiBaseImpl
+SCCLASS SC.Core.API.Data.BomApiImpl
+SCCLASS SC.Core.API.Data.BulkUploadApiImpl
+SCCLASS SC.Core.API.Data.CarrierApiImpl
+SCCLASS SC.Core.API.Data.ComplexDataApiImpl
+SCCLASS SC.Core.API.Data.ConsolidatedInventoryApiImpl
+SCCLASS SC.Core.API.Data.CustomObjectApiImpl
+SCCLASS SC.Core.API.Data.CustomerApiImpl
+SCCLASS SC.Core.API.Data.DataApiBase
+SCCLASS SC.Core.API.Data.DemandPlanApiImpl
+SCCLASS SC.Core.API.Data.InventoryThresholdApiImpl
+SCCLASS SC.Core.API.Data.IssueApiImpl
+SCCLASS SC.Core.API.Data.LeadtimeVariantApiImpl
+SCCLASS SC.Core.API.Data.LocationApiImpl
+SCCLASS SC.Core.API.Data.MfgOrderApiImpl
+SCCLASS SC.Core.API.Data.MilestoneApiImpl
+SCCLASS SC.Core.API.Data.ObjectApiImpl
+SCCLASS SC.Core.API.Data.PredictedInventoryApiImpl
+SCCLASS SC.Core.API.Data.ProductApiImpl
+SCCLASS SC.Core.API.Data.ProductInventoryApiImpl
+SCCLASS SC.Core.API.Data.ProductSupplierApiImpl
+SCCLASS SC.Core.API.Data.ProductionCapacityApiImpl
+SCCLASS SC.Core.API.Data.PurchaseOrderApiImpl
+SCCLASS SC.Core.API.Data.PurchaseOrderLineApiImpl
+SCCLASS SC.Core.API.Data.RouteLegApiImpl
+SCCLASS SC.Core.API.Data.SCExceptionApiImpl
+SCCLASS SC.Core.API.Data.SalesOrderApiImpl
+SCCLASS SC.Core.API.Data.SalesOrderLineApiImpl
+SCCLASS SC.Core.API.Data.SalesShipmentApiImpl
+SCCLASS SC.Core.API.Data.SalesShipmentLineApiImpl
+SCCLASS SC.Core.API.Data.ServiceSLAImpl
+SCCLASS SC.Core.API.Data.ShipmentMilestoneApiImpl
+SCCLASS SC.Core.API.Data.ShipmentStopApiImpl
+SCCLASS SC.Core.API.Data.ShipmentTrackingApiImpl
+SCCLASS SC.Core.API.Data.ShippingCostApiImpl
+SCCLASS SC.Core.API.Data.SlaApiImpl
+SCCLASS SC.Core.API.Data.SupplierApiImpl
+SCCLASS SC.Core.API.Data.SupplyPlanApiImpl
+SCCLASS SC.Core.API.Data.SupplyShipmentApiImpl
+SCCLASS SC.Core.API.Data.SupplyShipmentLineApiImpl
+SCCLASS SC.Core.API.Data.TrackingServiceApiImpl
+SCCLASS SC.Core.API.KPI.IssueApiImpl
+SCCLASS SC.Core.API.KPI.KpiApiImpl
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.Fact
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.Listing
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.Star129498444
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.Star2034928875
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.Star2109370275
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.Star2985007552
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.Star4153477950
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.Star4288084201
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.StarlocationId
+SCCLASS SC.Core.Analytics.Cube.ConsolidatedInventoryCube.StarproductId
+SCCLASS SC.Core.Analytics.Cube.IssueCube
+SCCLASS SC.Core.Analytics.Cube.IssueCube.Fact
+SCCLASS SC.Core.Analytics.Cube.IssueCube.Listing
+SCCLASS SC.Core.Analytics.Cube.IssueCube.Star1223563721
+SCCLASS SC.Core.Analytics.Cube.IssueCube.StarimpactedObjectType
+SCCLASS SC.Core.Analytics.Cube.IssueCube.StarissueCategory
+SCCLASS SC.Core.Analytics.Cube.IssueCube.StarissueRegion
+SCCLASS SC.Core.Analytics.Cube.IssueCube.StarprocessName
+SCCLASS SC.Core.Analytics.Cube.IssueCube.StarresolutionType
+SCCLASS SC.Core.Analytics.Cube.IssueCube.Starseverity
+SCCLASS SC.Core.Analytics.Cube.IssueCube.Starstatus
+SCCLASS SC.Core.Analytics.Cube.IssueCube.StartriggerObjectId
+SCCLASS SC.Core.Analytics.Cube.IssueCube.StartriggerType
+SCCLASS SC.Core.Analytics.Cube.IssueCube.Starurgency
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.Fact
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.Listing
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.Star2034928875
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.Star2109370275
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.Star2733912682
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.Star2985007552
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.Star4153477950
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.Star4288084201
+SCCLASS SC.Core.Analytics.Cube.PredictedInventoryCube.StarlocationId
+SCC

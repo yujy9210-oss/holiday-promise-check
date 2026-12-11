@@ -1,0 +1,17 @@
+DELETE issue 95E2E685-F53D-11F1-B2AE-8A56A84B42EE: HTTP 200 {"Status":"Success","Message":"Successfully deleted Issue with uid [95E2E685-F53D-11F1-B2AE-8A56A84B42EE]. "} 
+
+DELETE issue 95E2D016-F53D-11F1-B2AE-8A56A84B42EE: HTTP 200 {"Status":"Success","Message":"Successfully deleted Issue with uid [95E2D016-F53D-11F1-B2AE-8A56A84B42EE]. "} 
+
+DELETE issue 95E2DEF0-F53D-11F1-B2AE-8A56A84B42EE: HTTP 200 {"Status":"Success","Message":"Successfully deleted Issue with uid [95E2DEF0-F53D-11F1-B2AE-8A56A84B42EE]. "} 
+
+DELETE kpi ProbeVtpercentage: HTTP 200 {"Status":"Success","id":"1","name":"ProbeVtpercentage"} 
+
+DELETE kpi ProbeVtraw: HTTP 200 {"Status":"Success","id":"2","name":"ProbeVtraw"} 
+
+DELETE kpi ProbeOrSet: HTTP 200 {"Status":"Success","id":"3","name":"ProbeOrSet"} 
+
+DELETE kpi ProbeIssueKpi: HTTP 200 {"Status":"Success","id":"4","name":"ProbeIssueKpi"} 
+
+--- after
+HTTP 200 {"Status":"Success","Message":"No KPI definition found"} 
+HTTP 200 [] 

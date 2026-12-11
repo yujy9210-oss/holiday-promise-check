@@ -1,0 +1,36 @@
+### A. POST without namespace
+HTTP 404
+<HTML><HEAD>
+<TITLE>Not Found</TITLE>
+</HEAD><BODY>
+<H1>Not Found</H1>
+The requested URL /api/scbi/v1/kpi/definitions was not found on this server.
+</BODY></HTML>
+
+### B. POST /api/SC valueType=percent
+HTTP 400
+{"Status":"Error","Message":"Invalid JSON input"}
+--- value
+HTTP 404
+{"Status":"Error","Message":"KPI not defined (ProbeVtpercent)."}
+### B. POST /api/SC valueType=percentage
+HTTP 200
+{"name":"ProbeVtpercentage","label":"probe percentage","description":"introspection probe: valueType=percentage","type":"DeepSee","baseObject":"SupplyShipment","status":"Active","deepseeKpiSpec":{"namespace":"SC","cube":"SupplyShipmentCube","kpiMeasure":"%COUNT","valueType":"percentage","kpiConditions":["[actualTimeOfArrival].[H1].[value].&[Delivered]","[actualVsCommittedDelivery].[H1].[status].&[
+--- value
+HTTP 200
+{"kpiName":"ProbeVtpercentage","values":[{"label":"kpi","value":41,"details":{"rawValue":673,"baseValue":1667}}]}
+### B. POST /api/SC valueType=raw
+HTTP 200
+{"name":"ProbeVtraw","label":"probe raw","description":"introspection probe: valueType=raw","type":"DeepSee","baseObject":"SupplyShipment","status":"Active","deepseeKpiSpec":{"namespace":"SC","cube":"SupplyShipmentCube","kpiMeasure":"%COUNT","valueType":"raw","kpiConditions":["[actualTimeOfArrival].[H1].[value].&[Delivered]","[actualVsCommittedDelivery].[H1].[status].&[Late]"],"baseConditions":["[
+--- value
+HTTP 200
+{"kpiName":"ProbeVtraw","values":[{"label":"kpi","value":673}]}
+### B. POST /api/SC valueType=bogus
+HTTP 400
+{"Status":"Error","Message":"Invalid JSON input"}
+--- value
+HTTP 404
+{"Status":"Error","Message":"KPI not defined (ProbeVtbogus)."}
+### stored defs
+HTTP 200
+[{"name":"ProbeVtpercentage","label":"probe percentage","description":"introspection probe: valueType=percentage","type":"DeepSee","baseObject":"SupplyShipment","status":"Active","deepseeKpiSpec":{"namespace":"SC","cube":"SupplyShipmentCube","kpiMeasure":"%COUNT","valueType":"percentage","kpiConditions":["[actualTimeOfArrival].[H1].[value].&[Delivered]","[actualVsCommittedDelivery].[H1].[status].&[Late]"],"baseConditions":["[actualTimeOfArrival].[H1].[value].&[Delivered]"],"kpiDimensions":[{"name":"supplier","label":"Supplier","cubeDimension":"[supplier].[H1].[name]"}]}},{"name":"ProbeVtraw","label":"probe raw","description":"introspection probe: valueType=raw","type":"DeepSee","baseObject":"SupplyShipment","status":"Active","deepseeKpiSpec":{"namespace":"SC","cube":"SupplyShipmentCube","kpiMeasure":"%COUNT","valueType":"raw","kpiConditions":["[actualTimeOfArrival].[H1].[value].&[Delivered]","[actualVsCommittedDelivery].[H1].[status].&[Late]"],"baseConditions":["[actualTimeOfArrival].[H1].[value].&[Delivered]"],"kpiDimensions":[{"name":"supplier","label":"Supplier","cubeDimension":"[supplier].[H1].[name]"}]}}]
