@@ -6,8 +6,8 @@
 
 ## 公开前要定的事
 
-1. **提交信息里的会话链接。** 每条提交末尾有 `Claude-Session: https://claude.ai/code/session_…` 和 `Co-Authored-By`。公开后任何人可见(链接本身需登录才能打开)。保留,或改写历史后强推,二选一;改写会改变所有 SHA,证据段里的 SHA 要同步改。
-2. **LICENSE 署名。** 现在写的是 GitHub 账号名 `yujy9210-oss`,要换成真实姓名或团队名请指定。
+1. **提交信息里的会话链接。** 已处理:历史已改写,只删 `Claude-Session` 行,保留 Claude 作者与 `Co-Authored-By`;新旧 SHA 对照见 `docs/SHA_MAP.md`。GitHub 上旧提交在垃圾回收前仍可凭旧 SHA 访问,见该文件末尾。
+2. **LICENSE 署名。** 已定:JY Yu。
 3. **仓库内 22.8 MB 视频。** 公开后可留可删(上传到视频平台后只留链接)。
 4. **中文笔记 `docs/notes-zh/`。** 是探针阶段的过程记录,公开无敏感内容(已扫描),但评审看英文;保留即可。
 

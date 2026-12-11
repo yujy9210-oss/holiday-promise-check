@@ -1,8 +1,12 @@
 # Bug report drafts (not filed)
 
-Status: **drafts only, nothing has been filed anywhere.** Product: InterSystems Supply Chain Orchestrator Community Edition, image `supplychainorchestrator-community:2026.1-1.7.3` (`GET /api/SC/scdata/v1/backend-version` reports 1.7.3), namespace `SC`, contest dataset loaded. Each report was reproduced on a freshly built instance; the measurements are recorded in `docs/notes-zh/INTROSPECTION.md` sections 7 and 8 and in `logs/t1/issuekpi_description_length.txt`.
+Status: **drafts only, nothing has been filed anywhere.** Product: InterSystems Supply Chain Orchestrator Community Edition, image `supplychainorchestrator-community:2026.1-1.7.3`, namespace `SC`, contest dataset loaded.
 
-Before filing: re-run the steps on a clean instance, attach the raw request and response, and check that the same report does not already exist.
+**Reproduction.** All three were reproduced again on an instance rebuilt from nothing (`./probe.sh --reset`, `tools/deploy.sh`) by `checks/bug_repro.py`, which prints every request and response; the output is `logs/bugs/repro_clean_instance.txt` (result: `ALL THREE REPRODUCED`). The script removes the KPIs and issues it creates.
+
+**Sanitised.** The log contains no credentials, tokens, host names, user names or file-system paths; the only identifiers are dataset ids (`LOC-WARE-001`), KPI names starting with `BugRepro` and generated issue ids.
+
+**Duplicates.** The three reports describe three different faults (a silent validation failure, a closed issue that blocks new ones, a missing method); none is a variant of another. They have **not** been compared with the issues already filed in `intersystems-community/sco-bug-reports`: the environment in which this was prepared cannot read that issue list. Before filing, search the open and closed issues there for: `description 128`, `newIssue 0`, `kpiissues`, `checkKpiIssueExist`, `closed issue not recreated`, `GetRecordsWithIdSelect`, `kpi/listings Location`. Reports 2 and 3 use a cube defined in this repository (source `SC.Data.Location`); say so when filing and link `src/HolidayPromise/Analytics/LocationHumidityCube.cls`.
 
 ---
 

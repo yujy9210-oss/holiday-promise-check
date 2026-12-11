@@ -1,0 +1,122 @@
+SupplyShipmentCube facts: 1777
+
+====================================================================================================
+# 1. issue KPI with a description of 128 and of 129 characters
+
+## description length 128
+
+> POST /api/SC/scbi/v1/kpi/definitions
+> {"name": "BugReproDescription128", "label": "BugReproDescription128", "description": "In-transit supply shipment expected late. In-transit supply shipment expected late. In-transit supply shipment expected late. In", "baseObject": "SupplyShipment", "status": "Active", "type": "DeepSee", "issueKpi": true, "defaultIssueSeverity": 2, "watchingThreshold": 5, "warningThreshold": 15, "deepseeKpiSpec": {"namespace": "SC", "cube": "SupplyShipmentCube", "kpiMeasure": "%COUNT", "valueType": "raw", "kpiConditions": ["[actualTimeOfArrival].[H1].[value].&[<null>]", "[estimatedVsCommittedDelivery].[H1].[status].&[Late]"], "kpiDimensions": [{"name": "supplier", "label": "Supplier", "cubeDimension": "[suppl
+< HTTP 200
+< {"name":"BugReproDescription128","label":"BugReproDescription128","description":"In-transit supply shipment expected late. In-transit supply shipment expected late. In-transit supply shipment expected
+
+> POST /api/SC/scbi/v1/kpiissues
+> {"kpi": "BugReproDescription128"}
+< HTTP 201
+< {"kpi":"BugReproDescription128","totalImpactedRecords":23,"newIssue":23,"existIssue":0,"closedIssue":0}
+
+> SQL SELECT COUNT(*) AS n FROM SC_Data.Issue WHERE triggerObjectId='BugReproDescription128'
+< [{"n": 23}]
+
+## description length 129
+
+> POST /api/SC/scbi/v1/kpi/definitions
+> {"name": "BugReproDescription129", "label": "BugReproDescription129", "description": "In-transit supply shipment expected late. In-transit supply shipment expected late. In-transit supply shipment expected late. In-", "baseObject": "SupplyShipment", "status": "Active", "type": "DeepSee", "issueKpi": true, "defaultIssueSeverity": 2, "watchingThreshold": 5, "warningThreshold": 15, "deepseeKpiSpec": {"namespace": "SC", "cube": "SupplyShipmentCube", "kpiMeasure": "%COUNT", "valueType": "raw", "kpiConditions": ["[actualTimeOfArrival].[H1].[value].&[<null>]", "[estimatedVsCommittedDelivery].[H1].[status].&[Late]"], "kpiDimensions": [{"name": "supplier", "label": "Supplier", "cubeDimension": "[supp
+< HTTP 200
+< {"name":"BugReproDescription129","label":"BugReproDescription129","description":"In-transit supply shipment expected late. In-transit supply shipment expected late. In-transit supply shipment expected
+
+> POST /api/SC/scbi/v1/kpiissues
+> {"kpi": "BugReproDescription129"}
+< HTTP 201
+< {"kpi":"BugReproDescription129","totalImpactedRecords":23,"newIssue":0,"existIssue":0,"closedIssue":0}
+
+> SQL SELECT COUNT(*) AS n FROM SC_Data.Issue WHERE triggerObjectId='BugReproDescription129'
+< [{"n": 0}]
+
+### 1: REPRODUCED - 128 characters: HTTP 201, newIssue 23, 23 issue rows; 129 characters: HTTP 201, totalImpactedRecords 23, newIssue 0, 0 issue rows
+
+====================================================================================================
+# 2. an issue of an issue KPI is closed and the condition comes back
+
+> POST /api/SC/scbi/v1/kpi/definitions
+> {"name": "BugReproLocationIssue", "label": "BugReproLocationIssue", "description": "Locations in state High (reproduction).", "baseObject": "Location", "status": "Active", "type": "DeepSee", "issueKpi": true, "watchingThreshold": 1, "warningThreshold": 1, "deepseeKpiSpec": {"namespace": "SC", "cube": "LocationHumidityCube", "kpiMeasure": "%COUNT", "valueType": "raw", "kpiConditions": ["[humidityState].[H1].[state].&[High]"], "kpiDimensions": [{"name": "location", "label": "Location", "cubeDimension": "[location].[H1].[locationId]"}, {"name": "phase", "label": "Phase", "cubeDimension": "[humidityPhase].[H1].[phase]"}]}, "defaultIssueSeverity": 2}
+< HTTP 200
+< {"name":"BugReproLocationIssue","label":"BugReproLocationIssue","description":"Locations in state High (reproduction).","type":"DeepSee","baseObject":"Location","status":"Active","watchingThreshold":1
+
+## step 1: condition true
+
+(condition set: humidityHigh = True)
+
+> GET /api/SC/scbi/v1/kpi/values/BugReproLocationIssue
+< HTTP 200
+< {"kpiName":"BugReproLocationIssue","values":[{"label":"kpi","value":1}]}
+
+> POST /api/SC/scbi/v1/kpiissues
+> {"kpi": "BugReproLocationIssue"}
+< HTTP 201
+< {"kpi":"BugReproLocationIssue","totalImpactedRecords":1,"newIssue":1,"existIssue":0,"closedIssue":0}
+
+> SQL SELECT uid, status, resolutionType FROM SC_Data.Issue WHERE triggerObjectId='BugReproLocationIssue'
+< [{"uid": "02DAC080-F555-11F1-B838-9A120CD7AE03", "status": "open", "resolutionType": ""}]
+
+## step 2: condition false
+
+(condition set: humidityHigh = False)
+
+> GET /api/SC/scbi/v1/kpi/values/BugReproLocationIssue
+< HTTP 200
+< {"kpiName":"BugReproLocationIssue","values":[{"label":"kpi","value":0}]}
+
+> POST /api/SC/scbi/v1/kpiissues
+> {"kpi": "BugReproLocationIssue"}
+< HTTP 201
+< {"kpi":"BugReproLocationIssue","totalImpactedRecords":0,"newIssue":0,"existIssue":0,"closedIssue":1}
+
+> SQL SELECT uid, status, resolutionType FROM SC_Data.Issue WHERE triggerObjectId='BugReproLocationIssue'
+< [{"uid": "02DAC080-F555-11F1-B838-9A120CD7AE03", "status": "closed", "resolutionType": "noLongerValid"}]
+
+## step 3: condition true again
+
+(condition set: humidityHigh = True)
+
+> GET /api/SC/scbi/v1/kpi/values/BugReproLocationIssue
+< HTTP 200
+< {"kpiName":"BugReproLocationIssue","values":[{"label":"kpi","value":1}]}
+
+> POST /api/SC/scbi/v1/kpiissues
+> {"kpi": "BugReproLocationIssue"}
+< HTTP 201
+< {"kpi":"BugReproLocationIssue","totalImpactedRecords":1,"newIssue":0,"existIssue":1,"closedIssue":0}
+
+> SQL SELECT uid, status, resolutionType FROM SC_Data.Issue WHERE triggerObjectId='BugReproLocationIssue'
+< [{"uid": "02DAC080-F555-11F1-B838-9A120CD7AE03", "status": "closed", "resolutionType": "noLongerValid"}]
+
+### 2: REPRODUCED - step 1 {'kpi': 'BugReproLocationIssue', 'totalImpactedRecords': 1, 'newIssue': 1, 'existIssue': 0, 'closedIssue': 0}; step 2 {'kpi': 'BugReproLocationIssue', 'totalImpactedRecords': 0, 'newIssue': 0, 'existIssue': 0, 'closedIssue': 1}; step 3 {'kpi': 'BugReproLocationIssue', 'totalImpactedRecords': 1, 'newIssue': 0, 'existIssue': 1, 'closedIssue': 0}; issues after step 3: [{'uid': '02DAC080-F555-11F1-B838-9A120CD7AE03', 'status': 'closed', 'resolutionType': 'noLongerValid'}]
+
+====================================================================================================
+# 3. kpi/listings for a KPI whose base object is Location
+
+> GET /api/SC/scbi/v1/kpi/values/BugReproLocationIssue
+< HTTP 200
+< {"kpiName":"BugReproLocationIssue","values":[{"label":"kpi","value":1}]}
+
+> GET /api/SC/scbi/v1/kpi/listings/BugReproLocationIssue
+< HTTP 500
+< {
+	"errors":[ {
+			"code":5002,
+			"domain":"%ObjectErrors",
+			"error":"ERROR #5002: ObjectScript error: <METHOD DOES NOT EXIST>GetKpiListing+10^SC.Core.API.KPI.KpiApiImpl.1 *GetRecordsWithIdSelect,SC.Core.API.Data.LocationApiImpl",
+			"id":"ObjectScriptError",
+			"params":["&lt;METHOD DOES NOT EXIST&gt;GetKpiListing+10^SC.Core.API.KPI.KpiApiImpl.1 *GetRecordsWithIdSelect,SC.Core.API.Data.LocationApiImpl"
+			]
+		}
+	],
+	"summary":"ERROR #5002: ObjectScript error: &lt;METHOD DOES NOT EXIST&gt;GetKpiListing+10^SC.Core.API.KPI.KpiApiImpl.1 *GetRecordsWithIdSelect,SC.Core.API.Data.LocationApiImpl"
+}
+
+### 3: REPRODUCED - values HTTP 200, listings HTTP 500
+
+(condition set: humidityHigh = False)
+
+RESULT: ALL THREE REPRODUCED
