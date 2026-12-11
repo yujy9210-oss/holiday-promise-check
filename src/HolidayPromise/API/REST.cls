@@ -13,6 +13,7 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 {
 <Routes>
 <Route Url="/lots/next" Method="GET" Call="NextLot"/>
+<Route Url="/humidity/readings" Method="POST" Call="PostHumidity"/>
 <Route Url="/health" Method="GET" Call="Health"/>
 </Routes>
 }
@@ -31,6 +32,22 @@ ClassMethod NextLot() As %Status
     set asOf=$get(%request.Data("asOf",1))
     set minDays=$get(%request.Data("minDays",1))
     set sc=##class(HolidayPromise.Lots).Next(item,asOf,minDays,.result,.httpStatus)
+    set %response.Status=httpStatus
+    write result.%ToJSON()
+    quit $$$OK
+}
+
+/// POST /humidity/readings  (body: see HolidayPromise.Humidity.Ingest)
+ClassMethod PostHumidity() As %Status
+{
+    try {
+        set payload={}.%FromJSON(%request.Content)
+    } catch ex {
+        set %response.Status="400 Bad Request"
+        write {"error":"request body is not valid JSON"}.%ToJSON()
+        return $$$OK
+    }
+    set sc=##class(HolidayPromise.Humidity).Ingest(payload,.result,.httpStatus)
     set %response.Status=httpStatus
     write result.%ToJSON()
     quit $$$OK

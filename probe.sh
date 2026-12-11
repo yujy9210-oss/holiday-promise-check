@@ -92,7 +92,7 @@ fi
 
 step "5. compile ObjectScript classes   [acceptance 4]"
 CID=$(sco_cid)
-docker exec "$CID" rm -rf /tmp/probe; docker exec "$CID" mkdir -p /tmp/probe
+docker exec -u root "$CID" rm -rf /tmp/probe; docker exec "$CID" mkdir -p /tmp/probe
 docker cp "$ROOT/src" "$CID:/tmp/probe/src" >/dev/null
 docker cp "$DS_DIR/dataset" "$CID:/tmp/probe/dataset" >/dev/null
 docker exec -u root "$CID" chmod -R a+rX /tmp/probe

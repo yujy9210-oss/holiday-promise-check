@@ -1,0 +1,4 @@
+location LOC-WARE-001 (CrunchCo Distribution Center, Harrisburg PA) at 40.26407, -76.79541
+open-meteo: current 89% at 2026-12-11T08:30Z, 63 hourly forecast readings
+POST /api/holiday/humidity/readings -> HTTP 200
+{"locationId":"LOC-WARE-001","source":"open-meteo","readings":{"inserted":64,"updated":0,"rejected":0},"evaluation":{"threshold":80,"lookAheadHours":24,"currentHumidity":89,"currentAt":"2026-12-11T08:30:00Z","peakHumidity":91,"peakAt":"2026-12-11T11:00:00Z","peakKind":"forecast","humidityHigh":false,"issueAction":"created","issueUid":"E8742A1F-F53E-11F1-B2AE-8A56A84B42EE"}}

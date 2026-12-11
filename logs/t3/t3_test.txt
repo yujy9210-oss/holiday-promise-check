@@ -1,0 +1,28 @@
+stored readings: [{'kind': 'current', 'n': 1, 'mn': '2026-12-11 08:30:00', 'mx': '2026-12-11 08:30:00', 'lo': 89, 'hi': 89}, {'kind': 'forecast', 'n': 63, 'mn': '2026-12-11 09:00:00', 'mx': '2026-12-13 23:00:00', 'lo': 52, 'hi': 91}]
+PASS readings from the external source are stored (1+ current, 24+ forecast) 
+PASS source recorded as open-meteo 
+  threshold 80: HTTP 200 {"threshold": 80, "lookAheadHours": 24, "currentHumidity": 89, "currentAt": "2026-12-11T08:30:00Z", "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z", "peakKind": "forecast", "humidityHigh": true, "issueAction": "updated", "issueUid": "F9EB6540-F53E-11F1-B2AE-8A56A84B42EE"}
+peak humidity in the next 24h: 91%
+PASS peak equals max(current, forecast within 24h) computed in SQL 
+  threshold 91: HTTP 200 {"threshold": 91, "lookAheadHours": 24, "currentHumidity": 89, "currentAt": "2026-12-11T08:30:00Z", "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z", "peakKind": "forecast", "humidityHigh": true, "issueAction": "updated", "issueUid": "F9EB6540-F53E-11F1-B2AE-8A56A84B42EE"}
+PASS threshold equal to the peak counts as high 
+PASS exactly one open humidity issue for the warehouse 
+  issue: {"uid": "F9EB6540-F53E-11F1-B2AE-8A56A84B42EE", "description": "Humidity 91% forecast at LOC-WARE-001 (2026-12-11 11:00 UTC), threshold 91%", "issueCategory": "Humidity", "triggerType": "externalEvent", "triggerObjectId": "HumidityHigh", "impactedObjectType": "Location", "impactedObjectId": "LOC-WARE-001", "issueData": "{\"currentHumidity\":89,\"currentAt\":\"2026-12-11T08:30:00Z\",\"peakHumidity\":91,\"peakAt\":\"2026-12-11T11:00:00Z\",\"peakKind\":\"forecast\",\"threshold\":91,\"source\":\"open-meteo\"}", "source": "open-meteo", "severity": 3, "urgency": 2, "status": "open", "recordCreatedTime": "2026-12-11T08:43:45.492Z", "lastUpdatedTime": "2026-12-11T08:43:54.441Z"}
+PASS issue fields: triggerType=externalEvent, impactedObjectType=Location, category Humidity, description <= 128 chars, issueData is JSON 
+  threshold 91: HTTP 200 {"threshold": 91, "lookAheadHours": 24, "currentHumidity": 89, "currentAt": "2026-12-11T08:30:00Z", "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z", "peakKind": "forecast", "humidityHigh": true, "issueAction": "updated", "issueUid": "F9EB6540-F53E-11F1-B2AE-8A56A84B42EE"}
+PASS re-evaluating while still high updates the same issue (no duplicate) 
+  threshold 91.5: HTTP 200 {"threshold": 91.5, "lookAheadHours": 24, "currentHumidity": 89, "currentAt": "2026-12-11T08:30:00Z", "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z", "peakKind": "forecast", "humidityHigh": false, "issueAction": "closed", "issueUid": "F9EB6540-F53E-11F1-B2AE-8A56A84B42EE"}
+PASS threshold just above the peak: not high, the open issue is closed 
+PASS closed issue has resolutionType=noLongerValid and a closeTime 
+  threshold 91.5: HTTP 200 {"threshold": 91.5, "lookAheadHours": 24, "currentHumidity": 89, "currentAt": "2026-12-11T08:30:00Z", "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z", "peakKind": "forecast", "humidityHigh": false, "issueAction": "none"}
+PASS still not high and nothing open: no action 
+  threshold 80: HTTP 200 {"threshold": 80, "lookAheadHours": 24, "currentHumidity": 89, "currentAt": "2026-12-11T08:30:00Z", "peakHumidity": 91, "peakAt": "2026-12-11T11:00:00Z", "peakKind": "forecast", "humidityHigh": true, "issueAction": "created", "issueUid": "FF5E99E9-F53E-11F1-B2AE-8A56A84B42EE"}
+PASS back to the default threshold 80: a new issue is created 
+
+# errors
+PASS unknown location: HTTP 404 
+PASS missing fields: HTTP 400 
+PASS invalid JSON body: HTTP 400 
+PASS out-of-range humidity, bad timestamp and bad kind are rejected and nothing is stored 
+
+RESULT: ok
