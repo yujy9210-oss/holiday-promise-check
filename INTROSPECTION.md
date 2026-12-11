@@ -74,3 +74,14 @@ issue 可以 `DELETE /api/SC/scdata/v1/issues/{uid}`,KPI 可以 `DELETE .../kpi/
 **SCO 的 Business KPI 不会出现在 IRIS BI 的 KPI 数据源里**,不能直接拖进 User Portal 的 dashboard widget。
 实例里也没有任何预置 pivot table;预置 dashboard 只有 Ens 的活动量看板。
 看板要么用基于 cube 的 pivot table,要么写一个 `%DeepSee.KPI` 包装类,要么自建前端调 `scbi/v1/kpi/values`。
+
+## 7. T1 阶段新增发现(16:37–16:39 CST)
+
+- **KPI 描述超过 128 字符时,issueKpi 静默失效。** `Issue.description` 的 `maxLength` 是 128,生成 issue 时会把 KPI 的 `description` 拷进去。
+  描述 129 字符起,`POST /api/SC/scbi/v1/kpiissues` 仍返回 `HTTP 201`、`totalImpactedRecords: 23`,但 `newIssue: 0`、issue 表里一条都没有,没有任何报错。
+  二分实测:128 字符成功,129 字符失败(`logs/t1/issuekpi_description_length.txt`)。所有 issue-enabled KPI 的描述必须 ≤128 字符。
+- **百分比 KPI 的 `value` 是向上取整的整数**:55.6→56、56.5→57、60.2→61、67.0→68(`logs/t1/t1_reconcile.txt`)。展示时用 `details.rawValue / baseValue` 自己算。
+- **`kpiissues` 是幂等的**:第二次调用 `newIssue: 0, existIssue: 23`。
+- **Committed 与 Requested 两个口径差别很大**:按 committed 六家供应商都在 56%–67%,几乎分不出好坏;按 requested 有四家在 90% 以上,
+  Golden Oven Bakery(63.7%)和 Prairie Crunch Snacks(59.6%)明显落后。
+- **发运的 requestedTimeOfArrival 与采购订单的 requestedDeliveryDate 逐单同日**(1777/1777);150 张 OPEN 采购订单还没有任何发运。

@@ -1,0 +1,39 @@
+{
+  "name": "InboundShipmentExpectedLate",
+  "label": "Inbound shipments expected late",
+  "description": "In-transit supply shipment whose ETA is more than 8h after the committed arrival time.",
+  "baseObject": "SupplyShipment",
+  "status": "Active",
+  "type": "DeepSee",
+  "issueKpi": true,
+  "defaultIssueSeverity": 2,
+  "watchingThreshold": 5,
+  "warningThreshold": 15,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "SupplyShipmentCube",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiConditions": [
+      "[actualTimeOfArrival].[H1].[value].&[<null>]",
+      "[estimatedVsCommittedDelivery].[H1].[status].&[Late]"
+    ],
+    "kpiDimensions": [
+      {
+        "name": "supplier",
+        "label": "Supplier",
+        "cubeDimension": "[supplier].[H1].[name]"
+      },
+      {
+        "name": "carrier",
+        "label": "Carrier",
+        "cubeDimension": "[carrier].[H1].[name]"
+      },
+      {
+        "name": "shipMonth",
+        "label": "Ship month",
+        "cubeDimension": "[actualShipDate].[H1].[month]"
+      }
+    ]
+  }
+}

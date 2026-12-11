@@ -1,0 +1,11 @@
+description length 110: HTTP 201 totalImpactedRecords=23 newIssue=23 issues_in_table=23
+description length 162: HTTP 201 totalImpactedRecords=23 newIssue=0 issues_in_table=0
+description length 136: HTTP 201 totalImpactedRecords=23 newIssue=0 issues_in_table=0
+description length 123: HTTP 201 totalImpactedRecords=23 newIssue=23 issues_in_table=23
+description length 129: HTTP 201 totalImpactedRecords=23 newIssue=0 issues_in_table=0
+description length 126: HTTP 201 totalImpactedRecords=23 newIssue=23 issues_in_table=23
+description length 127: HTTP 201 totalImpactedRecords=23 newIssue=23 issues_in_table=23
+description length 128: HTTP 201 totalImpactedRecords=23 newIssue=23 issues_in_table=23
+longest description that still generates issues: 128; first failing length: 129
+Issue.description model attribute: [{'name': 'description', 'description': 'issue description', 'dataType': 'String', 'required': False, 'maxLength': '128', 'isCustom': False}]
+issues left after cleanup: []

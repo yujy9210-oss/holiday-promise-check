@@ -1,0 +1,22 @@
+supplier                    | delivered | on-time vs committed (KPI/SQL)   %   | on-time vs requested (KPI/SQL)   %   | late vs committed (KPI/SQL) | in transit, expected late (KPI/SQL)
+Cocoa Ridge Chocolatiers    |       276 | 185/185    67.0% (API value 68) | 247/247    89.5% (API value 90) | 91/91    | 5/5  ok
+Golden Oven Bakery          |       292 | 165/165    56.5% (API value 57) | 186/186    63.7% (API value 64) | 127/127   | 3/3  ok
+Harvest Hollow Nut Co.      |       259 | 160/160    61.8% (API value 62) | 240/240    92.7% (API value 93) | 99/99    | 3/3  ok
+North Pole Confections      |       304 | 169/169    55.6% (API value 56) | 287/287    94.4% (API value 95) | 135/135   | 3/3  ok
+Prairie Crunch Snacks       |       267 | 153/153    57.3% (API value 58) | 159/159    59.6% (API value 60) | 114/114   | 7/7  ok
+Ribbon & Box Packaging      |       269 | 162/162    60.2% (API value 61) | 262/262    97.4% (API value 98) | 107/107   | 2/2  ok
+PASS per-supplier numerators and denominators equal SQL for all four KPIs 
+
+totals SQL: {'shipments': 1777, 'delivered': 1667, 'onTimeCommitted': 994, 'lateCommitted': 673, 'onTimeRequested': 1381, 'inTransitExpectedLate': 23}
+totals KPI: committed {'label': 'kpi', 'value': 60, 'details': {'rawValue': 994, 'baseValue': 1667}}, requested {'label': 'kpi', 'value': 83, 'details': {'rawValue': 1381, 'baseValue': 1667}}, late {'label': 'kpi', 'value': 41, 'details': {'rawValue': 673, 'baseValue': 1667}}, expectedLate {'label': 'kpi', 'value': 23}
+PASS total on-time vs committed 
+PASS total on-time vs requested 
+PASS on-time + late = delivered (vs committed) 
+PASS total in transit and expected late 
+PASS delivered + in transit = all shipments 
+
+# purchase-order link: does the shipment's requested arrival equal the PO's requested delivery date?
+   {'shipments': 1777, 'sameDay': 1777, 'shipmentLater': 0, 'shipmentEarlier': 0}
+   purchase orders by status: [{'orderStatus': 'CLOSED', 'orders': 1250, 'withShipment': 1250}, {'orderStatus': 'FULLSHIP', 'orders': 60, 'withShipment': 60}, {'orderStatus': 'OPEN', 'orders': 150, 'withShipment': 0}, {'orderStatus': 'PARTIALSHIP', 'orders': 50, 'withShipment': 50}]
+
+RESULT: all reconciled

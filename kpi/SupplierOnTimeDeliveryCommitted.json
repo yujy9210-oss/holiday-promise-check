@@ -1,0 +1,39 @@
+{
+  "name": "SupplierOnTimeDeliveryCommitted",
+  "label": "Supplier on-time delivery (vs committed date)",
+  "description": "Delivered supply shipments that arrived no later than 8h after the committed arrival time, as a share of all delivered.",
+  "baseObject": "SupplyShipment",
+  "status": "Active",
+  "type": "DeepSee",
+  "watchingThreshold": 70,
+  "warningThreshold": 60,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "SupplyShipmentCube",
+    "kpiMeasure": "%COUNT",
+    "valueType": "percentage",
+    "kpiConditions": [
+      "%OR({[actualVsCommittedDelivery].[H1].[status].&[Early],[actualVsCommittedDelivery].[H1].[status].&[OnTime]})"
+    ],
+    "baseConditions": [
+      "[actualTimeOfArrival].[H1].[value].&[Delivered]"
+    ],
+    "kpiDimensions": [
+      {
+        "name": "supplier",
+        "label": "Supplier",
+        "cubeDimension": "[supplier].[H1].[name]"
+      },
+      {
+        "name": "carrier",
+        "label": "Carrier",
+        "cubeDimension": "[carrier].[H1].[name]"
+      },
+      {
+        "name": "shipMonth",
+        "label": "Ship month",
+        "cubeDimension": "[actualShipDate].[H1].[month]"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+SQL: 23 shipments in transit with ETA more than 8h after the committed arrival
+POST /api/SC/scbi/v1/kpiissues -> HTTP 201 {"kpi":"InboundShipmentExpectedLate","totalImpactedRecords":23,"newIssue":23,"existIssue":0,"closedIssue":0}
+PASS first run: HTTP 201 and totalImpactedRecords equals SQL count 
+PASS one open issue per impacted shipment, same shipment ids as SQL 
+PASS issue fields: triggerType=KPI, impactedObjectType=SupplyShipment, severity=2 
+sample issue: {"uid": "4D5ACEC1-F53E-11F1-B2AE-8A56A84B42EE", "description": "In-transit supply shipment whose ETA is more than 8h after the committed arrival time.", "triggerType": "KPI", "triggerObjectId": "InboundShipmentExpectedLate", "impactedObjectType": "SupplyShipment", "impactedObjectId": "ac0411e8-9d61-4453-8329-91a0996624e9", "severity": 2, "status": "open", "recordCreatedTime": "2026-12-11T08:38:55.977Z", "lastUpdatedTime": "2026-12-11T08:38:55.977Z"}
+POST /api/SC/scbi/v1/kpiissues -> HTTP 201 {"kpi":"InboundShipmentExpectedLate","totalImpactedRecords":23,"newIssue":0,"existIssue":23,"closedIssue":0}
+PASS second run creates no duplicates 
+PASS still exactly one open issue per shipment 
+
+RESULT: ok
