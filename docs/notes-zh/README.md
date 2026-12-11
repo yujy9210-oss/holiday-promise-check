@@ -16,3 +16,5 @@
 - 湿度 issue 由本项目代码维护(`triggerType: externalEvent`),不是 issueKpi;原因见 `INTROSPECTION.md` 第 8 节。
 - Business KPI 共 6 个(4 个供应商/发运,2 个湿度)。
 - 看板是自建单页,不是 IRIS BI dashboard;原因见英文 README 的 "Design choices"。
+
+- `PUBLISH_CHECKLIST.md`:公开与送审清单(备齐,未执行)。

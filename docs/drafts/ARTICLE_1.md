@@ -50,4 +50,4 @@ A number like "100 of 400" is easy to get wrong, so the repository contains an i
 - In ObjectScript, `<` and `>` compare strings as numbers. Date strings need the `]]` operator, or the earliest arrival date comes out wrong.
 - SQL `GROUP BY` returns strings in upper case unless the column is wrapped in `%EXACT()`.
 
-The repository, with one script that starts SCO, loads the dataset and runs every check: *(link to be added when the repository is public)*.
+The repository, with one script that starts SCO, loads the dataset and runs every check: <https://github.com/yujy9210-oss/holiday-promise-check> *(private until the team publishes it)*.

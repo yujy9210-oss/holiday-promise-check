@@ -54,4 +54,4 @@ Both only showed up on a clean rebuild, which is the reason the repository rebui
 
 The rule is compared with an independent reference on 40 combinations of threshold and duration; the file path is tested end to end, including a malformed file and an unknown location; cubes and KPIs are compared with SQL. All of it runs in the one command that builds the application.
 
-Repository: *(link to be added when the repository is public)*.
+Repository: <https://github.com/yujy9210-oss/holiday-promise-check> *(private until the team publishes it)*.

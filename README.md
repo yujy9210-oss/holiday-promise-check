@@ -17,7 +17,7 @@ Requirements:
 - Optional: Node with Playwright, used only by the dashboard reconciliation check. Without it that one check is reported as "SKIPPED (not verified in this run)" and the final line reads `ALL EXECUTED CHECKS PASSED, NOT VERIFIED: dashboard-reconciliation`.
 
 ```bash
-git clone <this repository> holiday-promise-check
+git clone https://github.com/yujy9210-oss/holiday-promise-check.git
 cd holiday-promise-check
 
 # superuser password of the SCO Community Edition instance; the default is documented in the official
@@ -191,3 +191,7 @@ Only official material was used: the SCO documentation, the two official reposit
 ## Evidence
 
 The code of commit `50e4016` was run three times in a row from a fresh clone, each time rebuilding the instance from nothing (`./run_all.sh --reset`), as a non-root user with UID 1234 and without `sudo`: 176 checks passed and none failed or were skipped in each run. Logs: `logs/final/`. Later commits add only these logs, the regenerated reconciliation documents and screenshot, and the prepared video.
+
+## License
+
+MIT, see `LICENSE`. The SCO images, the official setup repository and the contest dataset are downloaded by the scripts from their owners and are not part of this repository; their own terms apply.
