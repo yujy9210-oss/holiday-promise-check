@@ -13,7 +13,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import sco
 MAX_SECONDS = 240
-PAD = 0.7                                    # silence after each segment
+PAD = 1.0                                    # silence after each segment
+HOLD = {"config": 6.0, "profile": 2.0}       # extra seconds on screen where there is something to read
+TEMPO = 0.9                                  # the flite voice is fast; slow it down a little
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--run-log", required=True); ap.add_argument("--out", default=os.path.join(ROOT, "video_out"))
@@ -57,7 +59,8 @@ SEG = [
  ("humidity", "Humidity readings come from an external weather service. A collector drops a file, and an interoperability production picks it up, stores the readings and applies the rule: 85 percent for twelve hours in a row. This is outdoor humidity, used as a stand-in for a warehouse sensor. " + now),
  ("config", "The rule is configuration. Lower it for this location, and Supply Chain Orchestrator gets an issue for the warehouse. Remove the change, and the issue is closed."),
  ("promise", "Finally, the question behind the name: which open orders can we really ship? Stock is shared, so orders are served by committed ship date, and a lot only counts if it is still fresh on that date. One hundred of four hundred open orders are covered by today's stock. Candy canes are the bottleneck: seventy on hand, demand over five hundred. This is the result of that priority, not the largest possible number."),
- ("closing", "Every card names its source, and every number on this screen is reconciled by a script in the repository. The threshold profile runs in Embedded Python inside the database."),
+ ("profile", "To choose the rule, a threshold profile runs in Embedded Python inside the database: for each candidate threshold, the hours above it, the longest run, and how many alerts it would have raised."),
+ ("closing", "Every card names its source, and every number on this screen is reconciled by a script in the repository."),
 ]
 SAY = {"KPIs": "K P I's", "API": "A P I", "CrunchCo": "Crunch Co"}
 
@@ -67,9 +70,10 @@ for sid, text in SEG:
     for k, v in SAY.items(): say = say.replace(k, v)
     txt = os.path.join(work, sid + ".txt"); open(txt, "w").write(say)
     wav = os.path.join(work, sid + ".wav")
-    sh("ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"flite=textfile={txt}:voice={a.voice}", "-ar", "44100", wav)
+    sh("ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"flite=textfile={txt}:voice={a.voice},atempo={TEMPO}", "-ar", "44100", wav)
     d = float(sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav))
-    plan.append({"id": sid, "text": text, "audio": d, "duration": round(d + PAD, 2), "start": round(t, 2)}); t += round(d + PAD, 2)
+    dur = round(d + PAD + HOLD.get(sid, 0), 2)
+    plan.append({"id": sid, "text": text, "audio": d, "duration": dur, "start": round(t, 2)}); t = round(t + dur, 2)
 print(f"voice-over: {len(plan)} segments, {t:.1f} s in total")
 if t > MAX_SECONDS: sys.exit(f"the video would be {t:.1f} s, more than {MAX_SECONDS} s")
 

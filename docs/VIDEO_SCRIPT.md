@@ -1,4 +1,22 @@
-# Video script (draft, not recorded)
+# Video (prepared, not published)
+
+A video of 2 minutes 40 seconds is generated from the running application by `tools/video/make_video.py`:
+
+- voice-over: English text-to-speech (ffmpeg `flite`), the same text burned in as subtitles and kept as `.srt`;
+- picture: Playwright recordings of the real dashboard and of terminal output. Terminal shots show the real output of commands run at recording time (`tools/humidity_collect.py`, `tools/sco.py`) or, for the long `./run_all.sh --reset`, the real output of the run that built the recorded instance. They are rendered in a page because a headless browser has no terminal window. The only thing added to the dashboard is an outline around the card being discussed;
+- the humidity sentence and the number of comparisons are taken from the instance and the run log at recording time;
+- the script refuses to produce a video longer than 4 minutes.
+
+```bash
+./run_all.sh --reset | tee /tmp/run.txt
+tools/video/make_video.py --run-log /tmp/run.txt      # writes video_out/holiday-promise-check.mp4 and .srt
+```
+
+The generated file is in `docs/video/`. Nothing has been uploaded. The voice is synthetic; a human voice-over can replace it using the table below, which was the first draft of the script and still matches the order of the shots.
+
+---
+
+## First draft of the script (for a human recording)
 
 Target length: about 3 minutes. Screen recording with voice-over. Everything shown is the running application; the numbers below are those of the data snapshot 2026-12-11 and are checked by `./run_all.sh`.
 

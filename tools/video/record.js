@@ -51,13 +51,13 @@ const SHOTS = {
   suppliers: [{ share: 1, prep: dash, act: async (p, ms) => { await focus(p, ['card-otd'], 0); await sleep(ms * 0.3); await focus(p, ['card-sup']); } }],
   lots: [{ share: 1, prep: dash, act: async (p, ms) => {
     await focus(p, ['card-exp']); await sleep(ms * 0.3); await focus(p, ['card-lot'], null);
-    await p.selectOption('#item', 'PART003'); await sleep(ms * 0.35); await p.selectOption('#item', 'PART004'); } }],
+    await p.selectOption('#item', 'PART003'); } }],
   humidity: [
     { share: 0.35, prep: async (p, st) => { await term(p, 'terminal: tools/humidity_collect.py (run now)'); st.out = run('python3', ['tools/humidity_collect.py']); },
       act: async (p, ms, st) => { await type(p, 'tools/humidity_collect.py', ms * 0.2); await print(p, st.out, ms * 0.3); } },
     { share: 0.65, prep: dash, act: async (p, ms) => { await focus(p, ['card-hum'], 0); await sleep(ms * 0.4); await focus(p, ['card-series']); } }],
   config: [
-    { share: 0.45,
+    { share: 0.4,
       prep: async (p, st) => {       // lower the rule for the location until the state is High; real calls, real answers
         await term(p, 'terminal: tools/sco.py (run now)');
         for (const [t, h] of [[80, 6], [70, 3], [50, 1], [1, 1]]) {
@@ -70,7 +70,7 @@ const SHOTS = {
       act: async (p, ms, st) => {
         await type(p, `tools/sco.py PUT /api/holiday/humidity/config '${st.body}'`, ms * 0.3); await print(p, st.put.slice(0, 900), ms * 0.15);
         await type(p, 'tools/sco.py GET /api/holiday/humidity/status', ms * 0.15); await print(p, st.status.slice(0, 900), ms * 0.1); } },
-    { share: 0.3, prep: dash, act: async p => { await focus(p, ['card-hum'], 0); } },
+    { share: 0.35, prep: dash, act: async p => { await focus(p, ['card-hum'], 0); } },
     { share: 0.25,
       prep: async (p, st) => {       // remove the override and evaluate again
         sco('SQL', `DELETE FROM HolidayPromise_Data.HumidityConfig WHERE locationId='${LOC}'`);
@@ -81,6 +81,11 @@ const SHOTS = {
     await focus(p, ['card-promise']); await sleep(ms * 0.45);
     const v = await p.$$eval('#prorder option', o => o.map(x => x.value));
     await p.selectOption('#prorder', v[Math.min(40, v.length - 1)]); await sleep(ms * 0.25); await p.selectOption('#prorder', v[Math.min(120, v.length - 1)]); } }],
+  profile: [{ share: 1,
+    prep: async (p, st) => { await term(p, 'terminal: tools/sco.py (run now)'); st.q = `/api/holiday/humidity/profile?locationId=${LOC}&thresholds=75,80,85,90&minHours=12`;
+      const out = sco('GET', st.q), i = out.indexOf('{');
+      try { st.out = out.slice(0, i) + JSON.stringify(JSON.parse(out.slice(i)), null, 1).replace(/\{\n\s+"threshold"/g, '{ "threshold"').replace(/,\n\s+"(hoursAtOrAbove|longestRunHours|episodes)"/g, ', "$1"').replace(/\n\s+\}/g, ' }'); } catch (e) { st.out = out; } },
+    act: async (p, ms, st) => { await type(p, `tools/sco.py GET '${st.q}'`, ms * 0.2); await print(p, st.out, ms * 0.25); } }],
   closing: [
     { share: 0.5, prep: dash, act: async (p, ms) => { await focus(p, ['card-sup', 'card-exp']); await sleep(ms * 0.5); await focus(p, ['card-promise', 'card-series']); } },
     { share: 0.5, prep: async (p, st) => { await term(p, 'docs/DASHBOARD_RECONCILIATION.md'); st.doc = fs.readFileSync(path.join(ROOT, 'docs/DASHBOARD_RECONCILIATION.md'), 'utf8').split('\n').slice(0, 60).map(l => l.slice(0, 150)).join('\n'); },
