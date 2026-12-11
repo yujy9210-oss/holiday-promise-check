@@ -195,3 +195,7 @@ The code of commit `ea92ead` was run three times in a row from a fresh clone, ea
 ## License
 
 MIT, see `LICENSE`. The SCO images, the official setup repository and the contest dataset are downloaded by the scripts from their owners and are not part of this repository; their own terms apply.
+
+## AI disclosure
+
+This application was developed with AI assistance (Claude). The application itself contains no AI or ML features; all logic is deterministic ObjectScript, SQL, and Embedded Python. The code was reviewed and verified by running the full 176-check test suite inside the container, which passes.
