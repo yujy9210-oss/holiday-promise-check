@@ -17,6 +17,8 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/humidity/status" Method="GET" Call="GetHumidityStatus"/>
 <Route Url="/humidity/config" Method="GET" Call="GetHumidityConfig"/>
 <Route Url="/humidity/config" Method="PUT" Call="PutHumidityConfig"/>
+<Route Url="/humidity/series" Method="GET" Call="GetHumiditySeries"/>
+<Route Url="/dashboard/summary" Method="GET" Call="GetDashboardSummary"/>
 <Route Url="/health" Method="GET" Call="Health"/>
 </Routes>
 }
@@ -119,6 +121,25 @@ ClassMethod GetHumidityStatus() As %Status
         do out.%Push(o)
     }
     write out.%ToJSON()
+    quit $$$OK
+}
+
+/// GET /dashboard/summary[?asOf=YYYY-MM-DD]  SQL-backed dashboard figures (late orders, closed revenue, expiry bands)
+ClassMethod GetDashboardSummary() As %Status
+{
+    set sc=##class(HolidayPromise.Dashboard).Summary($get(%request.Data("asOf",1)),.result,.httpStatus)
+    set %response.Status=httpStatus
+    write result.%ToJSON()
+    quit $$$OK
+}
+
+/// GET /humidity/series?locationId=LOC[&hours=168]
+ClassMethod GetHumiditySeries() As %Status
+{
+    set hours=$get(%request.Data("hours",1),168)
+    if (hours'?1.4N)||(hours<1) { set hours=168 }
+    set sc=##class(HolidayPromise.Dashboard).HumiditySeries($get(%request.Data("locationId",1)),hours,.result)
+    write result.%ToJSON()
     quit $$$OK
 }
 

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Holiday Promise Check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light;--page:#f5f5f4;--surface:#ffffff;--line:#e4e4e2;--text:#191919;--text2:#666666;
+  --early:#84b9f3;--ontime:#257de0;--late:#f47230;--soon:#f2a600;--expired:#dc3c3d;--good:#0aac23;--obs:#257de0;--fc:#84b9f3;--high:#dc3c3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:baseline;gap:16px;padding:14px 20px 6px}
+header h1{font-size:20px;margin:0;font-weight:650}
+header .sub{color:var(--text2);font-size:13px}
+header .spacer{flex:1}
+button,select{font:inherit;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text)}
+button{cursor:pointer}
+main{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding:6px 20px 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px 8px;display:flex;flex-direction:column;min-width:0}
+.card h2{font-size:13px;font-weight:600;margin:0 0 6px;color:var(--text2)}
+.card .body{flex:1}
+.src{margin-top:6px;padding-top:5px;border-top:1px solid var(--line);font-size:11px;color:var(--text2);overflow-wrap:anywhere}
+.src b{font-weight:600;color:var(--text)}
+.src code{font:11px ui-monospace,Menlo,Consolas,monospace}
+.c2{grid-column:span 2}.c3{grid-column:span 3}.c12{grid-column:span 12}.r2{grid-row:span 2}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}
+.big{font-size:30px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+.note{color:var(--text2);font-size:12px;margin-top:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;font-size:13px;margin-top:4px}
+.kv span:nth-child(odd){color:var(--text2)}
+.kv span:nth-child(even){font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text2);margin:2px 0 8px;flex-wrap:wrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+table.sup{width:100%;border-collapse:collapse;font-size:13px}
+table.sup td{padding:2px 0;vertical-align:middle}
+table.sup td.name{width:27%;padding-right:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0}
+table.sup td.basis{width:84px;color:var(--text2);font-size:12px}
+table.sup td.pct{width:56px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table.sup tr.gap td{padding-top:7px}
+.stack{display:flex;gap:2px;height:12px}
+.stack i{display:block;height:100%;min-width:1px}
+.stack i:first-child{border-radius:3px 0 0 3px}.stack i:last-child{border-radius:0 3px 3px 0}
+.bands{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.band{border-left:4px solid var(--line);padding-left:10px}
+.band .n{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.band .l{font-size:12px;color:var(--text2)}
+.state{display:inline-flex;align-items:center;gap:8px;font-size:22px;font-weight:650}
+.dot{width:12px;height:12px;border-radius:50%}
+.lot{font-size:13px;margin-top:8px}
+.err{color:#b3261e;font-size:12px}
+#tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12px;padding:5px 8px;border-radius:6px;display:none;z-index:9;max-width:280px}
+svg text{font:11px system-ui,sans-serif;fill:var(--text2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Holiday Promise Check</h1>
+  <span class="sub">CrunchCo holiday rush · data snapshot <b id="asof">…</b> · InterSystems Supply Chain Orchestrator <span id="ver"></span></span>
+  <span class="spacer"></span>
+  <span class="sub" id="loaded"></span>
+  <button id="reload">Reload</button>
+</header>
+<main>
+  <section class="card c2" id="card-late"><h2>Late sales orders</h2><div class="body"></div>
+    <div class="src"><b>Source</b> SQL on <code>SC_Data.SalesOrder</code> via <code>GET /api/holiday/dashboard/summary</code> · rule: not Closed and committed ship date before the snapshot date</div></section>
+  <section class="card c3" id="card-rev"><h2>Revenue of closed sales orders</h2><div class="body"></div>
+    <div class="src"><b>Source</b> SQL on <code>SC_Data.SalesOrder</code> via <code>GET /api/holiday/dashboard/summary</code> · rule: sum of <code>orderValue</code> where status is Closed</div></section>
+  <section class="card c3" id="card-otd"><h2>Supplier on-time delivery</h2><div class="body"></div>
+    <div class="src"><b>Source</b> SCO Business KPIs <code>SupplierOnTimeDeliveryCommitted</code> / <code>…Requested</code> via <code>GET /api/SC/scbi/v1/kpi/values/…</code> · delivered shipments, arrival no more than 8 h after the reference time</div></section>
+  <section class="card c4" id="card-hum"><h2>Warehouse humidity</h2><div class="body"></div>
+    <div class="src"><b>Source</b> <code>GET /api/holiday/humidity/status</code> + SCO Business KPI <code>WarehouseSustainedHighHumidity</code> · outdoor humidity (Open-Meteo) as a proxy for storage conditions</div></section>
+
+  <section class="card c7 r2" id="card-sup"><h2>Suppliers: delivered shipments against the committed and the requested arrival time</h2><div class="body"></div>
+    <div class="src"><b>Source</b> bars: <code>SupplyShipmentCube</code> (IRIS BI MDX, <code>actualVsCommittedDelivery</code> / <code>actualVsRequestedDelivery</code>, delivered only) · on-time %: the two SCO Business KPIs expanded by supplier · Early = more than 8 h before, Late = more than 8 h after; Early counts as on time</div></section>
+  <section class="card c5" id="card-exp"><h2>Inventory lots by time to expiry</h2><div class="body"></div>
+    <div class="src"><b>Source</b> SQL on <code>SC_Data.ProductInventory</code> via <code>GET /api/holiday/dashboard/summary</code> · calendar days from the snapshot date; same rule as the lot lookup</div></section>
+
+  <section class="card c5" id="card-lot"><h2>Next lot to use (skips expired lots and lots expiring within 21 days)</h2>
+    <div class="body"><select id="item" aria-label="Item"></select><div id="lot"></div></div>
+    <div class="src"><b>Source</b> <code id="loturl">GET /api/holiday/lots/next?item=…</code> · class <code>HolidayPromise.Lots</code> on <code>SC_Data.ProductInventory</code></div></section>
+  <section class="card c12" id="card-series"><h2>Relative humidity at the warehouse, last 7 days and forecast</h2><div class="body"></div>
+    <div class="src"><b>Source</b> <code>GET /api/holiday/humidity/series</code> (table <code>HolidayPromise_Data.HumidityReading</code>, loaded by the production's Humidity File Service) · share of hours: SCO Business KPI <code>HighHumidityHoursShare</code> on <code>HumidityCube</code></div></section>
+</main>
+<div id="tip"></div>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const fmt = n => Number(n).toLocaleString("en-US");
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + "%" : "–";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + " → HTTP " + r.status); return r.json(); }
+async function mdx(q) {
+  const r = await fetch("/api/deepsee/v3/SC/Data/MDXExecute", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({MDX: q})});
+  if (!r.ok) throw new Error("MDX → HTTP " + r.status);
+  const res = (await r.json()).Result, cols = res.Axes[0].Tuples.map(t => t.MemberInfo[0].text), rows = res.Axes[1].Tuples.map(t => t.MemberInfo[0].text), out = {};
+  rows.forEach((rn, i) => { out[rn] = {}; cols.forEach((cn, j) => out[rn][cn] = Number(res.CellData[i * cols.length + j].ValueLogical) || 0); });
+  return out;
+}
+const tip = $("#tip");
+document.addEventListener("mousemove", e => { const t = e.target.closest("[data-tip]"); if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 12, innerWidth - 290) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
+function fail(id, e) { $(`#${id} .body`).innerHTML = `<div class="err">Could not load: ${esc(e.message)}</div>`; }
+const kpi = (name, dim) => get(`/api/SC/scbi/v1/kpi/values/${name}` + (dim ? `?expandDimension=${dim}` : ""));
+
+async function summaryCards() {
+  const s = await get("/api/holiday/dashboard/summary");
+  $("#asof").textContent = s.asOf;
+  const lo = s.lateOrders, by = lo.byStatus;
+  $("#card-late .body").innerHTML = `<div class="big" data-v="late.total">${fmt(lo.total)}</div>
+    <div class="note">of ${fmt(lo.unclosedOrders)} sales orders that are not closed</div>
+    <div class="kv">${Object.keys(by).sort().map(k => `<span>${esc(k)}</span><span data-v="late.${esc(k)}">${fmt(by[k])}</span>`).join("")}
+    <span>Not yet shipped in full</span><span data-v="late.notShippedInFull">${fmt(lo.notShippedInFull)}</span></div>`;
+  const r = s.closedRevenue;
+  $("#card-rev .body").innerHTML = `<div class="big" data-v="rev.value">${r.currency === "USD" ? "$" : ""}${Number(r.value).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+    <div class="note"><span data-v="rev.orders">${fmt(r.orders)}</span> closed orders · ${esc(r.currency)}</div>
+    <div class="kv"><span>Sum of order lines</span><span data-v="rev.lineValue">${Number(r.lineValue).toLocaleString("en-US", {minimumFractionDigits: 2})}</span></div>`;
+  const names = {expired: ["Expired", "var(--expired)"], expiringSoon: [`Expiring within ${s.expiry.minDays} days`, "var(--soon)"], good: [`More than ${s.expiry.minDays} days left`, "var(--good)"], noExpirationDate: ["No expiry date", "var(--line)"]};
+  const tot = s.expiry.bands.reduce((a, b) => a + b.lots, 0);
+  $("#card-exp .body").innerHTML = `<div class="bands">${s.expiry.bands.map(b => `<div class="band" style="border-color:${names[b.band][1]}">
+      <div class="n" data-v="exp.${b.band}.lots">${fmt(b.lots)}</div><div class="l">${names[b.band][0]}</div>
+      <div class="l"><span data-v="exp.${b.band}.available">${fmt(b.available)}</span> units available</div></div>`).join("")}</div>
+    <div class="stack" style="margin-top:14px">${s.expiry.bands.map(b => `<i style="flex:${b.lots};background:${names[b.band][1]}" data-tip="${names[b.band][0]}: ${b.lots} of ${tot} lots, ${fmt(b.available)} units available"></i>`).join("")}</div>
+    <div class="note">${fmt(tot)} lots in total, all at the distribution centre. A lot is one row of the inventory table.</div>`;
+  const sel = $("#item");
+  if (!sel.options.length) { sel.innerHTML = s.items.map(i => `<option value="${esc(i.id)}">${esc(i.id)} · ${esc(i.name || "")}</option>`).join(""); sel.onchange = lot; }
+  lot();
+}
+async function lot() {
+  const item = $("#item").value, url = `/api/holiday/lots/next?item=${encodeURIComponent(item)}`;
+  $("#loturl").textContent = "GET " + url;
+  try {
+    const d = await get(url), c = d.lotCounts || {};
+    const head = d.lot ? `<div class="lot"><b data-v="lot.id">${esc(d.lot.lotId)}</b></div>
+      <div class="kv"><span>Expires</span><span data-v="lot.expires">${esc(String(d.lot.expirationDate).slice(0, 10))} (in ${d.lot.daysToExpiry} days)</span>
+      <span>Available</span><span data-v="lot.available">${fmt(d.lot.availableQuantity)} ${esc(d.lot.quantityUom || "")}</span>
+      <span>Location</span><span>${esc(d.lot.siteLocationId || "")}</span></div>`
+      : `<div class="lot"><b data-v="lot.id">No eligible lot</b> · ${esc(d.reason || "")}</div>`;
+    $("#lot").innerHTML = head + `<div class="note">${fmt(c.total ?? 0)} lots: ${fmt(c.eligible ?? 0)} eligible, ${fmt(c.expiringTooSoon ?? 0)} expiring too soon, ${fmt(c.expired ?? 0)} expired, ${fmt(c.noStock ?? 0)} without stock</div>`;
+  } catch (e) { $("#lot").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+async function suppliers() {
+  const F = "%FILTER [actualTimeOfArrival].[H1].[value].&[Delivered]";
+  const [c, r, kc, kr, tc, tr] = await Promise.all([
+    mdx(`SELECT [actualVsCommittedDelivery].[H1].[status].Members ON 0, [supplier].[H1].[name].Members ON 1 FROM [SupplyShipmentCube] ${F}`),
+    mdx(`SELECT [actualVsRequestedDelivery].[H1].[status].Members ON 0, [supplier].[H1].[name].Members ON 1 FROM [SupplyShipmentCube] ${F}`),
+    kpi("SupplierOnTimeDeliveryCommitted", "supplier"), kpi("SupplierOnTimeDeliveryRequested", "supplier"),
+    kpi("SupplierOnTimeDeliveryCommitted"), kpi("SupplierOnTimeDeliveryRequested")]);
+  const K = k => Object.fromEntries(k.values.map(v => [v.label, v.details]));
+  const KC = K(kc), KR = K(kr), dc = tc.values[0].details, dr = tr.values[0].details;
+  $("#card-otd .body").innerHTML = `<div style="display:flex;gap:22px"><div><div class="big" data-v="otd.committed">${pct(dc.rawValue, dc.baseValue)}</div><div class="note">against the committed time<br><span data-v="otd.committed.raw">${fmt(dc.rawValue)}</span> of <span data-v="otd.base">${fmt(dc.baseValue)}</span></div></div>
+    <div><div class="big" data-v="otd.requested">${pct(dr.rawValue, dr.baseValue)}</div><div class="note">against the requested time<br><span data-v="otd.requested.raw">${fmt(dr.rawValue)}</span> of ${fmt(dr.baseValue)}</div></div></div>`;
+  const bar = (o, basis) => { const t = (o.Early || 0) + (o.OnTime || 0) + (o.Late || 0);
+    return `<div class="stack">${[["Early", "var(--early)"], ["OnTime", "var(--ontime)"], ["Late", "var(--late)"]].map(([k, col]) =>
+      `<i style="flex:${o[k] || 0};background:${col}" data-tip="${basis}: ${k === "OnTime" ? "On time" : k} ${o[k] || 0} of ${t} delivered shipments (${pct(o[k] || 0, t)})"></i>`).join("")}</div>`; };
+  const rows = Object.keys(c).sort().map(n => `
+    <tr class="gap"><td class="name" rowspan="2" title="${esc(n)}">${esc(n)}</td><td class="basis">Committed</td><td>${bar(c[n], "Committed")}</td><td class="pct" data-v="sup.${esc(n)}.committed">${pct(KC[n].rawValue, KC[n].baseValue)}</td></tr>
+    <tr><td class="basis">Requested</td><td>${bar(r[n] || {}, "Requested")}</td><td class="pct" data-v="sup.${esc(n)}.requested">${pct(KR[n].rawValue, KR[n].baseValue)}</td></tr>`).join("");
+  $("#card-sup .body").innerHTML = `<div class="legend"><span><i class="sw" style="background:var(--early)"></i>Early (more than 8 h before)</span><span><i class="sw" style="background:var(--ontime)"></i>On time (within 8 h)</span><span><i class="sw" style="background:var(--late)"></i>Late (more than 8 h after)</span><span style="margin-left:auto">on time % = early + on time</span></div>
+    <table class="sup">${rows}</table>`;
+}
+async function humidity() {
+  const [st, k, share] = await Promise.all([get("/api/holiday/humidity/status"), kpi("WarehouseSustainedHighHumidity"), kpi("HighHumidityHoursShare")]);
+  const s = st[0];
+  if (!s) { $("#card-hum .body").innerHTML = `<div class="note">No humidity readings loaded yet (run tools/humidity_collect.py).</div>`; return null; }
+  const high = s.state === "High";
+  $("#card-hum .body").innerHTML = `<div class="state"><span class="dot" style="background:${high ? "var(--high)" : "var(--good)"}"></span><span data-v="hum.state">${high ? "Sustained high humidity" : "Normal"}</span></div>
+    <div class="kv"><span>Now</span><span><span data-v="hum.current">${s.currentHumidity}</span>% at ${esc(s.currentAt.slice(0, 16).replace("T", " "))} UTC</span>
+    <span>Hours in a row at or above ${s.threshold}%</span><span data-v="hum.run">${s.currentRunHours}</span>
+    <span>Rule</span><span>${s.threshold}% for ${s.minHours} h, ${s.lookAheadHours} h forecast</span>
+    <span>Open issue</span><span>${high ? esc(s.issueUid) : "none"}</span>
+    <span>Locations in state High (KPI)</span><span data-v="hum.kpi">${k.values[0].value}</span></div>
+    <div class="note">${esc(s.locationId)} · ${high ? `at or above the threshold for ${s.sustainedHours} h from ${esc(s.sustainedStart.slice(0, 16).replace("T", " "))} UTC, observed and forecast` : "an issue is raised only after the configured number of hours"}</div>`;
+  return {s, share: share.values[0].details};
+}
+async function series(h) {
+  if (!h) return;
+  const d = await get(`/api/holiday/humidity/series?locationId=${encodeURIComponent(h.s.locationId)}&hours=168`), p = d.points;
+  const W = 1380, H = 150, L = 34, R = 104, T = 8, B = 20, x = i => L + (W - L - R) * i / (p.length - 1), y = v => T + (H - T - B) * (100 - v) / 80;
+  const path = k => { let out = "", pen = false; p.forEach((q, i) => { const on = q.kind === k || (k === "forecast" && p[i + 1] && p[i + 1].kind === "forecast" && q.kind === "hourly");
+    if (on) { out += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(q.rh).toFixed(1); pen = true; } else pen = false; }); return out; };
+  const days = p.map((q, i) => [q, i]).filter(([q]) => q.t.slice(11, 13) === "00");
+  const lastObs = p.map(q => q.kind).lastIndexOf("hourly"), th = h.s.threshold;
+  $("#card-series .body").innerHTML = `<div class="legend"><span><i class="sw" style="background:var(--obs)"></i>Past hourly values</span><span><i class="sw" style="background:var(--fc)"></i>Forecast</span>
+      <span style="margin-left:auto">stored hourly history: <b data-v="hum.share.raw">${fmt(h.share.rawValue)}</b> of <span data-v="hum.share.base">${fmt(h.share.baseValue)}</span> hours at or above 85% (${pct(h.share.rawValue, h.share.baseValue)})</span></div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Hourly relative humidity">
+      ${[20, 40, 60, 80, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join("")}
+      ${days.map(([q, i]) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${q.t.slice(5, 10)}</text>`).join("")}
+      <line x1="${L}" x2="${W - R}" y1="${y(th)}" y2="${y(th)}" stroke="var(--text2)" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="${W - R + 6}" y="${y(th) + 4}">threshold ${th}%</text>
+      <line x1="${x(lastObs)}" x2="${x(lastObs)}" y1="${T}" y2="${H - B}" stroke="var(--line)"/><text x="${x(lastObs) + 4}" y="${T + 9}">forecast →</text>
+      <path d="${path("hourly")}" fill="none" stroke="var(--obs)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="${path("forecast")}" fill="none" stroke="var(--fc)" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="${x(lastObs)}" cy="${y(p[lastObs].rh)}" r="4" fill="var(--obs)" stroke="var(--surface)" stroke-width="2"/>
+      ${p.map((q, i) => `<rect x="${x(i) - (W - L - R) / p.length / 2}" y="${T}" width="${(W - L - R) / p.length}" height="${H - T - B}" fill="transparent" data-tip="${q.t.slice(0, 16).replace("T", " ")} UTC · ${q.rh}% · ${q.kind === "forecast" ? "forecast" : "past hourly value"}"/>`).join("")}
+    </svg>`;
+}
+async function load() {
+  $("#loaded").textContent = "loading…";
+  fetch("/api/SC/scdata/v1/backend-version").then(r => r.ok ? r.text() : "").then(v => $("#ver").textContent = v.trim()).catch(() => {});
+  await Promise.all([summaryCards().catch(e => ["card-late", "card-rev", "card-exp"].forEach(id => fail(id, e))),
+    suppliers().catch(e => ["card-otd", "card-sup"].forEach(id => fail(id, e))),
+    humidity().then(series).catch(e => ["card-hum", "card-series"].forEach(id => fail(id, e)))]);
+  $("#loaded").textContent = "loaded " + new Date().toLocaleTimeString();
+  document.body.dataset.ready = "1";
+}
+$("#reload").onclick = load; load();
+</script>
+</body>
+</html>

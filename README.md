@@ -2,7 +2,7 @@
 
 基于 InterSystems Supply Chain Orchestrator Community Edition **2026.1-1.7.3** 的私有工作仓。
 当前内容:可复现探针,加上比赛三个任务的可运行实现和检查(T2 到期批次 REST、T1 供应商交付 KPI、T3 湿度摄入与 issue)。
-没有提交参赛、没有 Apply、没有公开发布;看板(任务 4)还没做。
+没有提交参赛、没有 Apply、没有公开发布。
 
 ## 一键重建并跑全部检查
 
@@ -62,6 +62,17 @@ SCO_PASSWORD='<superuser 口令>' ./run_all.sh           # 在现有实例上重
 - 采集(访问外网)在宿主机上跑:SCO 容器内没有 DNS,也走不了会话代理;进入 IRIS 的那一段走 production 文件入站。
 - cube 与 Business KPI:`HumidityCube`(每条读数一个事实)上的 KPI `HighHumidityHoursShare`(逐小时读数中 ≥85% 的占比,137 / 754 = 18.2%),`LocationHumidityCube`(每个 SCO 库位一个事实,带最新湿度状态)上的 KPI `WarehouseSustainedHighHumidity`(处于持续高湿的库位数)。两个都是通过 SCO KPI API 定义和取值的 Business KPI,`issueKpi: false`:实测 SCO 1.7.3 的 KPI issue 关闭后同一对象不会再次生成(见 `INTROSPECTION.md` 第 8 节),所以湿度 issue 仍由本项目代码维护。每次评估后 cube 立即同步。测试 `checks/t3_kpi_test.py`(11 项,cube、KPI 与 SQL 对账)。
 - 文件入站测试 `checks/t3_file_test.py`(14 项,含 31 天历史回填):真实采集文件、损坏文件、未知库位文件。
+
+### T4 一屏看板
+
+```bash
+SCO_PASSWORD='<superuser 口令>' tools/dashboard_server.py     # 然后打开 http://localhost:8090/
+```
+
+- 页面 `dashboard/index.html`(单文件,无外部依赖);`tools/dashboard_server.py` 只监听本机,把页面的 `/api/...` 请求转发给 SCO 并从环境变量加认证(SCO 的接口 401 时不带 `WWW-Authenticate`,浏览器不会弹登录框),口令不进浏览器也不进文件;只转发 GET 和只读的 MDX 查询。
+- 八张卡,每张卡底部标了数据来源:迟到销售单(SQL)、Closed 收入(SQL)、供应商准时率(SCO Business KPI)、供应商 Committed/Requested 并列的 Early/OnTime/Late 分段(IRIS BI MDX + KPI)、库存三段到期(SQL)、下一批次查询(T2 接口)、湿度状态(状态接口 + KPI)、湿度曲线(读数表 + KPI)。
+- 口径:**迟到单 213** = 未 Closed 且承诺发货日早于快照日的销售单(FullShip 120、PartialShip 82、Open 11;其中还没发完的 93);**Early 算准时**(提前 8 小时以上);到期三段 = 已过期 / 0–21 天 / 21 天以上;Closed 收入 = Closed 销售单 `orderValue` 之和(与订单行之和相等)。
+- 对账:`checks/dashboard_reconcile.py` 用无头浏览器渲染页面读出 39 个数字,逐个与"经 SCO Data API 下载原始行后用 Python 重算"的结果比较,结果表在 `docs/DASHBOARD_RECONCILIATION.md`,截图在 `docs/screenshots/dashboard.png`。
 
 ## 其他文件
 
