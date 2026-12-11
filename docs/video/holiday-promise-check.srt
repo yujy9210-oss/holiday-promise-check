@@ -1,0 +1,123 @@
+1
+00:00:00,000 --> 00:00:03,628
+Sam runs the CrunchCo warehouse in the holiday rush.
+
+2
+00:00:03,678 --> 00:00:08,720
+Holiday Promise Check puts on one screen what Sam needs to decide today.
+
+3
+00:00:08,770 --> 00:00:12,539
+It is built on InterSystems Supply Chain Orchestrator.
+
+4
+00:00:13,590 --> 00:00:22,391
+One script starts the official containers, loads the contest dataset, sets up the application and then checks it:
+
+5
+00:00:22,441 --> 00:00:27,168
+176 comparisons against independent calculations in this run.
+
+6
+00:00:28,220 --> 00:00:33,304
+Supplier performance comes from Business KPIs on the built-in shipment cube.
+
+7
+00:00:33,354 --> 00:00:35,736
+We show two references side by side.
+
+8
+00:00:35,786 --> 00:00:40,869
+Against the committed time every supplier looks the same, around 60 percent.
+
+9
+00:00:40,919 --> 00:00:44,314
+Against the requested time two suppliers stand out:
+
+10
+00:00:44,364 --> 00:00:47,354
+Golden Oven Bakery and Prairie Crunch Snacks.
+
+11
+00:00:48,400 --> 00:00:52,352
+Eight lots are expired and 54 expire within three weeks.
+
+12
+00:00:52,402 --> 00:00:56,782
+The lot API returns the next lot to use and skips both groups.
+
+13
+00:00:56,832 --> 00:01:04,214
+For butter sugar cookies, five lots are too close to expiry, and the API moves on to the first good one.
+
+14
+00:01:05,260 --> 00:01:09,051
+Humidity readings come from an external weather service.
+
+15
+00:01:09,101 --> 00:01:16,938
+A collector drops a file, and an interoperability production picks it up, stores the readings and applies the rule:
+
+16
+00:01:16,988 --> 00:01:19,476
+85 percent for twelve hours in a row.
+
+17
+00:01:19,526 --> 00:01:24,139
+This is outdoor humidity, used as a stand-in for a warehouse sensor.
+
+18
+00:01:24,189 --> 00:01:32,027
+Right now the reading is 92 percent, 5 hours in a row above the limit, so the state is normal and no issue is open.
+
+19
+00:01:33,080 --> 00:01:34,792
+The rule is configuration.
+
+20
+00:01:34,842 --> 00:01:40,890
+Lower it for this location, and Supply Chain Orchestrator gets an issue for the warehouse.
+
+21
+00:01:40,940 --> 00:01:43,803
+Remove the change, and the issue is closed.
+
+22
+00:01:50,850 --> 00:01:53,253
+Finally, the question behind the name:
+
+23
+00:01:53,303 --> 00:01:55,642
+which open orders can we really ship?
+
+24
+00:01:55,692 --> 00:02:03,260
+Stock is shared, so orders are served by committed ship date, and a lot only counts if it is still fresh on that date.
+
+25
+00:02:03,310 --> 00:02:07,715
+One hundred of four hundred open orders are covered by today's stock.
+
+26
+00:02:07,765 --> 00:02:09,716
+Candy canes are the bottleneck:
+
+27
+00:02:09,766 --> 00:02:12,428
+seventy on hand, demand over five hundred.
+
+28
+00:02:12,478 --> 00:02:16,883
+This is the result of that priority, not the largest possible number.
+
+29
+00:02:17,930 --> 00:02:23,395
+To choose the rule, a threshold profile runs in Embedded Python inside the database:
+
+30
+00:02:23,445 --> 00:02:30,485
+for each candidate threshold, the hours above it, the longest run, and how many alerts it would have raised.
+
+31
+00:02:33,540 --> 00:02:40,815
+Every card names its source, and every number on this screen is reconciled by a script in the repository.

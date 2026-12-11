@@ -187,3 +187,7 @@ Only bonuses that are actually in place are marked.
 ## Sources
 
 Only official material was used: the SCO documentation, the two official repositories named above and the contest announcement pages. No other contest entry was consulted.
+
+## Evidence
+
+The code of commit `50e4016` was run three times in a row from a fresh clone, each time rebuilding the instance from nothing (`./run_all.sh --reset`), as a non-root user with UID 1234 and without `sudo`: 176 checks passed and none failed or were skipped in each run. Logs: `logs/final/`. Later commits add only these logs, the regenerated reconciliation documents and screenshot, and the prepared video.

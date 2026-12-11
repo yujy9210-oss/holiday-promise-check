@@ -1,0 +1,15 @@
+user: 1234 clone HEAD: 50e4016cb739234550540e6509e1189298e169ba
+=== run 1 start 2026-12-11 18:45:45 CST
+=== run 1 end 2026-12-11 18:48:48 CST exit=0 PASS=176 FAIL=0 SKIPPED=0 last: EVERYTHING PASSED.
+=== run 2 start 2026-12-11 18:48:48 CST
+=== run 2 end 2026-12-11 18:53:08 CST exit=0 PASS=176 FAIL=0 SKIPPED=0 last: EVERYTHING PASSED.
+=== run 3 start 2026-12-11 18:53:08 CST
+=== run 3 end 2026-12-11 18:55:56 CST exit=0 PASS=176 FAIL=0 SKIPPED=0 last: EVERYTHING PASSED.
+tracked files changed by the runs:  M docs/DASHBOARD_RECONCILIATION.md  M docs/PROMISE_CHECK_RECONCILIATION.md  M docs/screenshots/dashboard.png 
+=== video start 2026-12-11 18:55:56 CST
+shot closing_0.webm: offset 1.24 s, length 4.17 s
+shot closing_1.webm: offset 0.26 s, length 4.17 s
+voice-over: 9 segments, 161.9 s in total
+/home/hpctest/video_final/holiday-promise-check.mp4: 162.1 s, 22.8 MB; humidity source at recording time: open-meteo, state Normal
+=== video end 2026-12-11 19:01:07 CST exit=0
+{"locationId":"LOC-WARE-001","configFrom":"built-in","threshold":85,"minHours":12,"lookAheadHours":24}
