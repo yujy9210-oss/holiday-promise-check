@@ -1,0 +1,12 @@
+GET / -> 200 23051 bytes
+{"asOf":"2026-12-11","lateOrders":{"rule":"orderStatus <> Closed AND committedShipDate < asOf","source":"SQL on SC_Data.SalesOrder","byStatus":{"FullShip":120,"Open":11,"PartialShip":82},"total":213,"notShippedInFull":93,"unclosedOrders":670},"closedRevenue":{"rule":"SUM(orderValue) of sales orders 
+-> 200
+{"asOf":"2026-12-11","minDays":21,"rules":["only sales orders with orderStatus Open","order lines exploded one level through the bill of materials","a lot is usable when more than minDays calendar day
+
+drwxrwxr-x 12  1234  1234 4096 Dec 11 10:08 .
+drwxrwxr-x  4 51773 51773 4096 Dec 11 10:08 sco-community-setup-example/external
+drwxrwxrwx  2 51773 51773 4096 Dec 11 10:10 sco-community-setup-example/external/humidity/in
+ M docs/DASHBOARD_RECONCILIATION.md
+ M docs/PROMISE_CHECK_RECONCILIATION.md
+ M docs/screenshots/dashboard.png
+ M tools/__pycache__/sco.cpython-313.pyc

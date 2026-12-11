@@ -11,7 +11,7 @@ Built for the InterSystems Programming Contest "Holiday Rush Supply Chain".
 Requirements:
 
 - Linux or macOS shell with `bash`, `git`, `curl` and `python3` 3.8 or later (standard library only).
-- Docker with the Compose plugin, the daemon running, and your user allowed to use it (`docker ps` works without `sudo`). **No `sudo` is needed by the scripts**: the instance data directory must belong to the container's IRIS user, and the script sets that through a short-lived container. This was tested as a non-root user with UID 1234.
+- Docker with the Compose plugin, the daemon running, and your user allowed to use it (`docker ps` works without `sudo`). **No `sudo` is needed by the scripts**: the instance data directory must belong to the container's IRIS user, and the script sets that through a short-lived container. This was tested from a fresh clone as a non-root user with UID 1234, without `sudo` (log: `logs/gate1/run_all_uid1234.txt`).
 - Network access to `containers.intersystems.com` and `github.com`. `api.open-meteo.com` is used for the weather readings; if it cannot be reached the collector loads a generated fixture instead and says so (see task 3).
 - Free ports 52773 (SCO web gateway), 1972 and 8090 (dashboard).
 - Optional: Node with Playwright, used only by the dashboard reconciliation check. Without it that one check is reported as "SKIPPED (not verified in this run)" and the final line reads `ALL EXECUTED CHECKS PASSED, NOT VERIFIED: dashboard-reconciliation`.
@@ -24,7 +24,7 @@ cd holiday-promise-check
 # getting-started article linked below. It is read from the environment and never written to a file.
 export SCO_PASSWORD='<superuser password>'
 
-./run_all.sh --reset                 # start SCO, load the dataset, set up, run every check (about 3 minutes once the images are pulled)
+./run_all.sh --reset                 # start SCO, load the dataset, set up, run every check (about 4 minutes once the images are pulled)
 python3 tools/dashboard_server.py    # then open http://localhost:8090/
 ```
 
