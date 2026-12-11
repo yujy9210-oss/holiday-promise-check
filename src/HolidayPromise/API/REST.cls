@@ -18,6 +18,7 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/humidity/config" Method="GET" Call="GetHumidityConfig"/>
 <Route Url="/humidity/config" Method="PUT" Call="PutHumidityConfig"/>
 <Route Url="/humidity/series" Method="GET" Call="GetHumiditySeries"/>
+<Route Url="/humidity/profile" Method="GET" Call="GetHumidityProfile"/>
 <Route Url="/dashboard/summary" Method="GET" Call="GetDashboardSummary"/>
 <Route Url="/promise/summary" Method="GET" Call="GetPromiseSummary"/>
 <Route Url="/promise/check" Method="GET" Call="GetPromiseCheck"/>
@@ -142,6 +143,19 @@ ClassMethod GetHumiditySeries() As %Status
     if (hours'?1.4N)||(hours<1) { set hours=168 }
     set sc=##class(HolidayPromise.Dashboard).HumiditySeries($get(%request.Data("locationId",1)),hours,.result)
     write result.%ToJSON()
+    quit $$$OK
+}
+
+/// GET /humidity/profile?locationId=UID[&thresholds=75,80,85,90][&minHours=12]  Embedded Python profile of the stored hourly readings
+ClassMethod GetHumidityProfile() As %Status
+{
+    set loc=$get(%request.Data("locationId",1)),thr=$get(%request.Data("thresholds",1),"75,80,85,90"),hrs=$get(%request.Data("minHours",1),12)
+    if (loc="")||(thr'?1.3N.1(1"."1.2N).(1","1.3N.1(1"."1.2N)))||(hrs'?1.3N)||(hrs<1) {
+        set %response.Status="400 Bad Request"
+        write {"error":"locationId is required; thresholds is a comma-separated list of percentages; minHours is a positive integer"}.%ToJSON()
+        quit $$$OK
+    }
+    write ##class(HolidayPromise.HumidityProfile).Profile(loc,thr,+hrs)
     quit $$$OK
 }
 

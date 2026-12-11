@@ -89,6 +89,7 @@ Open-Meteo (external)  ->  tools/humidity_collect.py (host)  ->  JSON file in ex
 - **If the weather source cannot be reached** (6 attempts), the collector generates a synthetic hourly series instead, so the rest of the pipeline can still be exercised. Those readings carry the source name `generated-fixture`; the collector output, the final line of `run_all.sh` and the humidity card on the dashboard all say that they are not real weather. `tools/humidity_collect.py --fixture` forces this path.
 - **Assumption, stated plainly:** the readings are *outdoor* humidity at the warehouse coordinates from a public weather model. They stand in for storage conditions because the dataset has no in-warehouse sensor. The threshold is a calibration on one month of data, not a product quality limit. With a real sensor only the collector changes.
 - The state depends on the weather when you run it. In our runs it was **Normal** (for example 4 hours in a row at or above 85%), so no humidity issue was open. That is the rule working, not a failure; lower the threshold through the config API to see an issue being raised and closed.
+- Threshold profile (Embedded Python): `GET /api/holiday/humidity/profile?locationId=LOC-WARE-001[&thresholds=75,80,85,90][&minHours=12]` reads the stored hourly readings with `iris.sql.exec` and returns percentiles and, per candidate threshold, the hours at or above it, the longest unbroken run and the number of episodes that would have met the sustained rule. It is the in-database counterpart of the calibration in `docs/HUMIDITY_CALIBRATION.md`: Sam can see how often a rule would have fired before changing the configuration. Check: `checks/t3_profile_test.py`.
 - Checks: `checks/t3_file_test.py` (file → production → table → issue, plus a malformed file and an unknown location), `checks/t3_test.py` (rule against an independent reference on 40 threshold/duration combinations; issue create, update, close, re-create), `checks/t3_kpi_test.py` (cubes and KPIs against SQL).
 
 ### 4. Warehouse dashboard
@@ -138,6 +139,7 @@ GET /api/holiday/promise/check?order=<sales order uid>
 | `checks/t1_reconcile.py`, `checks/t1_issues.py` | supplier KPIs and KPI issues against SQL |
 | `checks/t2_test.py` | lot API against an independent implementation, boundaries, errors |
 | `checks/t3_file_test.py`, `checks/t3_test.py`, `checks/t3_kpi_test.py` | humidity: production file inbound, rule, issue life cycle, cubes and KPIs |
+| `checks/t3_profile_test.py` | Embedded Python humidity profile against a calculation made from the raw rows |
 | `checks/promise_test.py` | Promise Check against an independent implementation |
 | `checks/dashboard_reconcile.py` | every figure on the rendered dashboard against raw rows |
 
@@ -171,7 +173,7 @@ Only bonuses that are actually in place are marked.
 |---|---|---|
 | Build Your Own Dataset | | |
 | Business Intelligence Visualization | | |
-| Embedded Python | | |
+| Embedded Python | + | `src/HolidayPromise/HumidityProfile.cls` (`[ Language = python ]`), served at `GET /api/holiday/humidity/profile`; check `checks/t3_profile_test.py` |
 | Docker Container Usage | + | `./run_all.sh --reset` starts the official SCO containers and sets up the application; see "Quick start" |
 | IPM Package Deployment | | |
 | Online Demo | | |

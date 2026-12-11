@@ -33,6 +33,7 @@ step "T1 issues from KPI";         runq t1_issues python3 checks/t1_issues.py
 step "T3 humidity: Open-Meteo -> file -> production -> issue"; runq t3_file python3 checks/t3_file_test.py
 step "T3 humidity issue life cycle"; runq t3 python3 checks/t3_test.py
 step "T3 humidity cubes and Business KPIs vs SQL"; runq t3_kpi python3 checks/t3_kpi_test.py
+step "T3 humidity profile (Embedded Python) vs independent calculation"; runq t3_profile python3 checks/t3_profile_test.py
 step "Promise Check vs independent reference (gate for the entry points)"; runq promise python3 checks/promise_test.py
 step "dashboard: every figure on the page vs raw rows"
 if node -e "require('playwright')" 2>/dev/null; then runq dashboard python3 checks/dashboard_reconcile.py
