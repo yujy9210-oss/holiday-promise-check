@@ -1,4 +1,75 @@
-# SCO Community Edition 探针(可复现)
+# Holiday Promise Check
+
+基于 InterSystems Supply Chain Orchestrator Community Edition **2026.1-1.7.3** 的私有工作仓。
+当前内容:可复现探针,加上比赛三个任务的可运行实现和检查(T2 到期批次 REST、T1 供应商交付 KPI、T3 湿度摄入与 issue)。
+没有提交参赛、没有 Apply、没有公开发布;看板(任务 4)还没做。
+
+## 一键重建并跑全部检查
+
+```bash
+SCO_PASSWORD='<superuser 口令>' ./run_all.sh --reset   # 从干净实例开始,约 90 秒(镜像已在本地时)
+SCO_PASSWORD='<superuser 口令>' ./run_all.sh           # 在现有实例上重跑
+```
+
+退出码 0 且最后一行 `EVERYTHING PASSED` 表示全部通过。最近一次完整输出在 `logs/run_all/run_all_reset.txt`。
+口令只从环境变量读取,默认值见下文"运行"一节指向的官方入门页。
+网络需要放行 `containers.intersystems.com` 和 `api.open-meteo.com`(云端会话用名为 `holiday-promise-check` 的环境)。
+
+## 已实现的三个任务
+
+### T2 下一个到期批次
+
+`GET /api/holiday/lots/next?item=PART003[&asOf=YYYY-MM-DD][&minDays=21]`(Basic 认证)
+
+- `asOf` 默认是数据快照日 `2026-12-11`;`minDays` 默认 21。
+- 批次 = `SC_Data.ProductInventory` 的一行(数据集没有批次号,用行 `uid` 当批次 id)。
+- 按日历日计天数(忽略时分):天数 < 0 为已过期;0 到 `minDays`(两端都含,即含当日和第 21 天)为"太快到期",跳过;大于 `minDays` 才合格。
+- 可用量 = `quantity − quantityReserved`,不大于 0 的批次跳过。
+- 返回最早到期的合格批次;没有合格批次时返回 200 且 `"lot": null` 并给出 `reason`;未知物料 404;参数错误 400。
+- 成品礼篮(PROD*)在数据集里没有库存行,查询结果是 `lot: null`。
+- 代码 `src/HolidayPromise/Lots.cls`、`src/HolidayPromise/API/REST.cls`;测试 `checks/t2_test.py`(15 项,期望值由独立的 Python 实现从 SCO Data API 原始数据算出)。
+
+### T1 供应商交付 KPI
+
+`kpi/*.json`,用 `tools/kpi_deploy.sh` 载入,基于预置的 `SupplyShipmentCube`:
+
+| KPI | 口径 | 快照日取值 |
+|---|---|---|
+| `SupplierOnTimeDeliveryCommitted`(主口径) | 已到货发运中,实际到货不晚于承诺到货 8 小时的占比 | 994 / 1667 = 59.6% |
+| `SupplierOnTimeDeliveryRequested`(对照) | 同上,对比请求到货时间 | 1381 / 1667 = 82.8% |
+| `SupplierLateDeliveryCommitted` | 主口径的补集 | 673 / 1667 = 40.4% |
+| `InboundShipmentExpectedLate`(`issueKpi: true`) | 在途且预计到货晚于承诺到货 8 小时以上 | 23 条,每条生成一个 issue |
+
+- "准时"沿用 cube 自带的 ±8 小时分段:Early 和 OnTime 都算准时,Late 不算。
+- 都可按 `supplier`、`carrier`、`shipMonth` 展开:`GET /api/SC/scbi/v1/kpi/values/<name>?expandDimension=supplier`。
+- 百分比 KPI 的 `value` 是向上取整的整数,精确值用 `details.rawValue / details.baseValue`。
+- `checks/t1_reconcile.py` 用独立 SQL 逐供应商对账分子分母;`checks/t1_issues.py` 触发并核对 issue。
+- issue-enabled KPI 的 `description` 不能超过 128 字符,否则 SCO 静默地不生成 issue(见 `INTROSPECTION.md` 第 7 节)。
+
+### T3 湿度摄入与告警
+
+- `tools/humidity_collect.py`:从 SCO 读仓库坐标 → 请求 Open-Meteo(免密钥)的当前和逐小时预报相对湿度 → `POST /api/holiday/humidity/readings`。
+- 读数存入自建表 `HolidayPromise_Data.HumidityReading`(不改 `SC_Data`)。
+- 规则:以最新一条实测读数的时间为基准,取"实测值和其后 24 小时预报"的峰值;峰值 ≥ 阈值(默认 80%,可在请求里传 `threshold`)即为高湿。
+- 高湿时在 `SC_Data.Issue` 建一个 open issue(`triggerType: externalEvent`、`impactedObjectType: Location`);持续高湿只更新同一个 issue;回落后关闭(`resolutionType: noLongerValid`)。
+- 测试 `checks/t3_test.py`(15 项),用真实采集到的读数,通过改阈值驱动 建 → 更新 → 关闭 → 重建。
+- 采集在宿主机上跑,不在 IRIS production 里:SCO 容器内没有 DNS,也走不了会话代理。
+
+## 其他文件
+
+| 路径 | 用途 |
+|---|---|
+| `run_all.sh` | 一键重建并跑全部检查 |
+| `tools/deploy.sh` | 把 `src/` 编译进运行中的容器并创建 web 应用 `/api/holiday` |
+| `tools/sco.py` | 本地 SCO 的 REST / MDX / 只读 SQL 小客户端 |
+| `checks/data_chain.sh` | BOM、计量单位、供应商链的只读核对(12 项应为 0 的检查全为 0) |
+| `INTROSPECTION.md` | cube 成员与口径、KPI 接口行为、issueKpi、IRIS BI 数据源等实测结论 |
+| `NOTES.md` | 官方文档调研 |
+| `PROBE_REPORT.md` | 首次探针记录 |
+
+---
+
+# 探针部分(原 README)
 
 对 InterSystems Supply Chain Orchestrator Community Edition **2026.1-1.7.3** 的一次性技术探针:
 启动官方两个容器,把官方比赛数据集载入 `SC_Data`,并跑五项验收。
