@@ -22,7 +22,7 @@ def mdx(q):
     st, _, txt = sco.call("POST", "/api/deepsee/v3/SC/Data/MDXExecute", {"MDX": q})
     return json.loads(txt)["Result"]
 def evaluate(**override):
-    st, _, txt = sco.call("POST", "/api/holiday/humidity/readings", dict({"locationId": LOC, "source": "open-meteo", "readings": []}, **override))
+    st, _, txt = sco.call("POST", "/api/holiday/humidity/readings", dict({"locationId": LOC, "source": "evaluation-only", "readings": []}, **override))
     return json.loads(txt)["evaluation"]
 
 st, cubes = get("/api/deepsee/v3/SC/Info/Cubes")

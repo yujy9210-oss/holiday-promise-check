@@ -10,8 +10,13 @@
 ///  - Allocation: orders are served in the order of committedShipDate, then orderPlacedDate, then uid.
 ///    An order is "promisable" when every part it needs can be covered; it then takes the stock, earliest
 ///    expiring usable lot first. Otherwise it is "short", takes nothing, and the next order is tried.
-///  - Not considered: inbound supply (purchase orders, shipments in transit), assembly capacity,
-///    orders that are PartialShip / FullShip / Closed.
+///  - Not considered in the allocation: inbound supply, assembly capacity, orders that are
+///    PartialShip / FullShip / Closed.
+///  - Inbound supply is shown as evidence only (shipments in transit with their ETA, open purchase orders
+///    with their requested delivery date). It is not allocated: an inbound lot has no expiration date yet,
+///    so the shelf-life rule cannot be applied to it.
+///  - The result is the outcome of this priority rule, not the largest number of orders that could be
+///    shipped: serving the orders in another sequence can cover more (or fewer) of them.
 Class HolidayPromise.Promise Extends %RegisteredObject
 {
 
@@ -86,6 +91,54 @@ ClassMethod Run(asOf As %String, minDays As %Integer, Output st) As %Status
     quit $$$OK
 }
 
+/// Inbound supply per part, for evidence:
+///   inb(part,"transit")        $lb(shipments, quantity, earliest ETA, latest ETA)   shipments without an actual arrival
+///   inb(part,"transit",etaDay) quantity with that ETA day
+/// (dates are compared as strings with the sorts-after operator: < and > would compare them as numbers)
+///   inb(part,"po")             $lb(lines, quantity, earliest, latest requested delivery date)   purchase orders with status Open
+ClassMethod Inbound(Output inb)
+{
+    kill inb
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT %EXACT(l.productId) AS part, l.quantityShipped AS q, s.estimatedTimeOfArrival AS eta FROM SC_Data.SupplyShipmentLine l JOIN SC_Data.SupplyShipment s ON s.uid=l.supplyShipmentId WHERE s.actualTimeOfArrival IS NULL")
+    while rs.%Next() {
+        set part=rs.%Get("part"),eta=$extract(rs.%Get("eta"),1,10),cur=$get(inb(part,"transit"),$listbuild(0,0,"",""))
+        set $list(cur,1)=$list(cur,1)+1,$list(cur,2)=$list(cur,2)+rs.%Get("q")
+        if eta'="" {
+            if ($list(cur,3)="")||($list(cur,3)]]eta) { set $list(cur,3)=eta }
+            if ($list(cur,4)="")||(eta]]$list(cur,4)) { set $list(cur,4)=eta }
+            set day=$zdateh(eta,3),inb(part,"transit",day)=$get(inb(part,"transit",day))+rs.%Get("q")
+        }
+        set inb(part,"transit")=cur
+    }
+    set rs=##class(%SQL.Statement).%ExecDirect(,"SELECT %EXACT(l.productId) AS part, l.quantity AS q, o.requestedDeliveryDate AS d FROM SC_Data.PurchaseOrderLine l JOIN SC_Data.PurchaseOrder o ON o.uid=l.purchaseOrderId WHERE UPPER(o.orderStatus)='OPEN'")
+    while rs.%Next() {
+        set part=rs.%Get("part"),d=$extract(rs.%Get("d"),1,10),cur=$get(inb(part,"po"),$listbuild(0,0,"",""))
+        set $list(cur,1)=$list(cur,1)+1,$list(cur,2)=$list(cur,2)+rs.%Get("q")
+        if d'="" {
+            if ($list(cur,3)="")||($list(cur,3)]]d) { set $list(cur,3)=d }
+            if ($list(cur,4)="")||(d]]$list(cur,4)) { set $list(cur,4)=d }
+        }
+        set inb(part,"po")=cur
+    }
+}
+
+/// JSON block with the inbound evidence of one part; shipDay (optional) adds the quantity in transit due by that day.
+ClassMethod InboundJson(ByRef inb, part As %String, shipDay As %Integer = "") As %DynamicObject
+{
+    set t=$get(inb(part,"transit"),$listbuild(0,0,"","")),po=$get(inb(part,"po"),$listbuild(0,0,"",""))
+    set o={"note":"evidence only, not allocated","inTransit":{},"openPurchaseOrders":{}}
+    do o.inTransit.%Set("shipments",$list(t,1),"number"),o.inTransit.%Set("quantity",$list(t,2),"number")
+    set o.inTransit.earliestEta=$list(t,3),o.inTransit.latestEta=$list(t,4)
+    if shipDay'="" {
+        set q=0,day=""
+        for  { set day=$order(inb(part,"transit",day),1,x) quit:day=""  quit:day>shipDay  set q=q+x }
+        do o.inTransit.%Set("quantityDueByShipDate",q,"number")
+    }
+    do o.openPurchaseOrders.%Set("lines",$list(po,1),"number"),o.openPurchaseOrders.%Set("quantity",$list(po,2),"number")
+    set o.openPurchaseOrders.earliestRequestedDelivery=$list(po,3),o.openPurchaseOrders.latestRequestedDelivery=$list(po,4)
+    quit o
+}
+
 ClassMethod Params(ByRef asOf As %String, ByRef minDays As %String, Output result As %DynamicObject, Output httpStatus As %String) As %Boolean
 {
     set httpStatus="200 OK",result={}
@@ -95,7 +148,7 @@ ClassMethod Params(ByRef asOf As %String, ByRef minDays As %String, Output resul
     if (minDays'?1.3N) { set httpStatus="400 Bad Request",result={"error":"minDays must be a whole number 0..999"} quit 0 }
     set result.asOf=asOf
     do result.%Set("minDays",+minDays,"number")
-    set result.rules=["only sales orders with orderStatus Open","order lines exploded one level through the bill of materials","a lot is usable when more than minDays calendar days remain on the ship date (committedShipDate, or asOf if already past)","orders served by committedShipDate, orderPlacedDate, uid; all parts or nothing; earliest expiring usable lot first","inbound supply and assembly capacity are not considered"]
+    set result.rules=["only sales orders with orderStatus Open","order lines exploded one level through the bill of materials","a lot is usable when more than minDays calendar days remain on the ship date (committedShipDate, or asOf if already past)","orders served by committedShipDate, orderPlacedDate, uid; all parts or nothing; earliest expiring usable lot first","inbound supply and assembly capacity are not allocated; inbound supply is listed as evidence only","this is the outcome of the priority rule, not the largest number of orders that could be shipped"]
     quit 1
 }
 
@@ -104,6 +157,7 @@ ClassMethod Summary(asOf As %String = "", minDays As %String = "", Output result
 {
     quit:'..Params(.asOf,.minDays,.result,.httpStatus) $$$OK
     do ..Run(asOf,minDays,.st)
+    do ..Inbound(.inb)
     set (nOk,nShort,vOk,vShort)=0,firstShort="",shortList=[]
     for i=1:1:st("n") {
         set o=st("order",i)
@@ -128,6 +182,7 @@ ClassMethod Summary(asOf As %String = "", minDays As %String = "", Output result
         for i=1:1:st("n") { set demand=demand+$get(st("need",i,part)) }
         set p={"partId":(part)}
         do p.%Set("available",onHand,"number"),p.%Set("demandOpenOrders",demand,"number"),p.%Set("allocated",onHand-left,"number"),p.%Set("remaining",left,"number"),p.%Set("shortOrders",+$get(partShort(part)),"number")
+        set p.inbound=..InboundJson(.inb,part)
         do result.parts.%Push(p)
     }
     set result.shortOrders=shortList
@@ -146,6 +201,7 @@ ClassMethod Check(order As %String, asOf As %String = "", minDays As %String = "
     do result.order.%Set("orderValue",+val,"number")
     if $zconvert(status,"U")'="OPEN" { set result.status="notChecked",result.reason="only Open sales orders are checked" quit $$$OK }
     do ..Run(asOf,minDays,.st)
+    do ..Inbound(.inb)
     set i=st("idx",uid),o=st("order",i)
     set result.status=$list(o,6),result.shipDateUsed=$zdate($list(o,4),3)
     do result.%Set("queuePosition",i,"number"),result.%Set("openOrders",st("n"),"number")
@@ -161,6 +217,7 @@ ClassMethod Check(order As %String, asOf As %String = "", minDays As %String = "
         set e=""
         for  { set e=$order(st("alloc",i,part,e)) quit:e=""  set l="" for  { set l=$order(st("alloc",i,part,e,l),1,q) quit:l=""
             set a={"lotId":(l),"expirationDate":($zdate(e,3))} do a.%Set("quantity",q,"number") do p.lots.%Push(a) } }
+        if st("avail",i,part)<need { set p.inbound=..InboundJson(.inb,part,$list(o,4)) }
         do result.parts.%Push(p)
     }
     if $data(st("nobom",i)) { set result.reason="a product on the order has no bill of materials" }

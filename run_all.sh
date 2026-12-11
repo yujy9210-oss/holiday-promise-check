@@ -7,7 +7,7 @@ set -u
 cd "$(dirname "$0")"
 [ -n "${SCO_PASSWORD:-}" ] || { echo "SCO_PASSWORD is not set (see README.md)"; exit 1; }
 mkdir -p logs
-RC=0
+RC=0; SKIPPED=""; NOTE=""
 step() { echo; echo "##### [$(TZ=Asia/Shanghai date '+%F %T %Z')] $*"; }
 run()  { "$@"; local rc=$?; [ $rc -eq 0 ] || { echo ">>> FAILED ($rc): $*"; RC=1; }; return $rc; }
 # runq: run a check, keep its full output in logs/run_all_<name>.txt, show only the verdict lines
@@ -36,6 +36,10 @@ step "T3 humidity cubes and Business KPIs vs SQL"; runq t3_kpi python3 checks/t3
 step "Promise Check vs independent reference (gate for the entry points)"; runq promise python3 checks/promise_test.py
 step "dashboard: every figure on the page vs raw rows"
 if node -e "require('playwright')" 2>/dev/null; then runq dashboard python3 checks/dashboard_reconcile.py
-else echo "SKIPPED: needs node with playwright (the dashboard itself needs neither)"; fi
-step "RESULT"; [ $RC -eq 0 ] && echo "EVERYTHING PASSED" || echo "SOMETHING FAILED"
+else SKIPPED="$SKIPPED dashboard-reconciliation"; echo "SKIPPED (not verified in this run): needs node with playwright; the dashboard itself needs neither"; fi
+step "RESULT"
+grep -q 'GENERATED FIXTURE' logs/run_all_t3_file.txt 2>/dev/null && NOTE=" Humidity readings in this run are a GENERATED FIXTURE (weather source not reachable), not real weather."
+if [ $RC -ne 0 ]; then echo "SOMETHING FAILED"
+elif [ -n "$SKIPPED" ]; then echo "ALL EXECUTED CHECKS PASSED, NOT VERIFIED:$SKIPPED.${NOTE:-}"
+else echo "EVERYTHING PASSED.${NOTE:-}"; fi
 exit $RC

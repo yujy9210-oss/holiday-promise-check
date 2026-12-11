@@ -11,7 +11,10 @@ Delivery (--via):
 Either way the readings are stored and the humidity issue is opened / refreshed / closed.
 Open-Meteo needs no API key. SCO password comes from $SCO_PASSWORD.
 
-usage: humidity_collect.py [LOCATION_UID] [--via file|rest] [--past-days N] [--drop-dir DIR]
+If Open-Meteo cannot be reached after 6 attempts (or with --fixture), a generated fixture is loaded instead and
+labelled with the source name 'generated-fixture'; the output says so.
+
+usage: humidity_collect.py [LOCATION_UID] [--via file|rest] [--past-days N] [--drop-dir DIR] [--fixture]
                            [--threshold N] [--min-hours N]   (one-off rule overrides, not saved)
        (default location: LOC-WARE-001)
 """
@@ -20,7 +23,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sco
 
 SOURCE = "open-meteo"
-WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+WEATHER_URL = os.environ.get("WEATHER_URL", "https://api.open-meteo.com/v1/forecast")
+FIXTURE_SOURCE = "generated-fixture"
 
 def fetch_weather(lat, lon, past_days=2, attempts=6):
     q = urllib.parse.urlencode({"latitude": lat, "longitude": lon, "current": "relative_humidity_2m,temperature_2m",
@@ -29,11 +33,27 @@ def fetch_weather(lat, lon, past_days=2, attempts=6):
     for i in range(attempts):          # the session proxy occasionally resets the connection: retry with backoff
         try:
             with urllib.request.urlopen(f"{WEATHER_URL}?{q}", timeout=30) as r:
-                return json.loads(r.read().decode())
+                return json.loads(r.read().decode()), None
         except Exception as e:
             last = e
             time.sleep(2 * (i + 1))
-    raise SystemExit(f"weather source unreachable after {attempts} attempts: {last}")
+    return None, last
+
+def fixture(past_days):
+    """Synthetic hourly humidity in the shape of the weather source's answer, for when it cannot be reached.
+    Deterministic (no randomness): a daily cycle plus a slow multi-day swing, anchored on the current UTC hour.
+    It is NOT weather data; readings loaded from it carry the source name 'generated-fixture'."""
+    import datetime, math
+    now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0, tzinfo=None)
+    start = (now - datetime.timedelta(days=past_days)).replace(hour=0)
+    times, rh, temp = [], [], []
+    for i in range((past_days + 3) * 24):
+        t = start + datetime.timedelta(hours=i); d = (t - datetime.datetime(2026, 1, 1)).total_seconds() / 3600
+        v = 68 + 16 * math.cos(2 * math.pi * (t.hour - 5) / 24) + 14 * math.sin(2 * math.pi * d / (24 * 4.5)) + 5 * math.sin(2 * math.pi * d / 37)
+        times.append(t.strftime("%Y-%m-%dT%H:%M")); rh.append(int(max(20, min(100, round(v))))); temp.append(round(2 + 4 * math.cos(2 * math.pi * (t.hour - 15) / 24), 1))
+    i_now = times.index(now.strftime("%Y-%m-%dT%H:%M"))
+    return {"current": {"time": times[i_now], "relative_humidity_2m": rh[i_now], "temperature_2m": temp[i_now]},
+            "hourly": {"time": times, "relative_humidity_2m": rh, "temperature_2m": temp}}
 
 def main():
     args = [a for a in sys.argv[1:]]
@@ -46,6 +66,8 @@ def main():
     past_days = 2
     if "--past-days" in args:
         i = args.index("--past-days"); past_days = int(args[i + 1]); del args[i:i + 2]
+    use_fixture = "--fixture" in args
+    if use_fixture: args.remove("--fixture")
     via = "file"
     if "--via" in args:
         i = args.index("--via"); via = args[i + 1]; del args[i:i + 2]
@@ -64,7 +86,13 @@ def main():
         raise SystemExit(f"location {location} has no usable coordinates: {loc.get('coordinates')!r}")
     print(f"location {loc['uid']} ({loc.get('name')}, {loc.get('city')} {loc.get('stateProvince')}) at {lat}, {lon}")
 
-    w = fetch_weather(lat, lon, past_days)
+    source = SOURCE
+    w, err = (None, "--fixture given") if use_fixture else fetch_weather(lat, lon, past_days)
+    if w is None:
+        # The pipeline behind the collector must stay testable without the internet: use a generated fixture
+        # and say so. Everything loaded from it is labelled with the source name 'generated-fixture'.
+        print(f"WEATHER SOURCE NOT USED ({err}): loading a GENERATED FIXTURE, not real weather data")
+        w, source = fixture(past_days), FIXTURE_SOURCE
     cur = w["current"]
     readings = [{"observedAt": cur["time"], "kind": "current", "relativeHumidity": cur["relative_humidity_2m"], "temperatureC": cur.get("temperature_2m")}]
     h = w["hourly"]
@@ -75,9 +103,9 @@ def main():
         readings.append({"observedAt": t, "kind": kind, "relativeHumidity": rh, "temperatureC": temp})
         if kind == "forecast": n_forecast += 1
         else: n_hourly += 1
-    print(f"{SOURCE}: current {cur['relative_humidity_2m']}% at {cur['time']}Z, {n_hourly} past hourly readings, {n_forecast} hourly forecast readings")
+    print(f"{source}: current {cur['relative_humidity_2m']}% at {cur['time']}Z, {n_hourly} past hourly readings, {n_forecast} hourly forecast readings")
 
-    body = {"locationId": loc["uid"], "source": SOURCE, "readings": readings}
+    body = {"locationId": loc["uid"], "source": source, "readings": readings}
     if threshold is not None: body["threshold"] = threshold
     if min_hours is not None: body["minHours"] = min_hours
     if via == "file":

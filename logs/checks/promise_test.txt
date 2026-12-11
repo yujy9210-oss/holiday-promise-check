@@ -20,6 +20,19 @@ PASS sample 'first order in the queue' (95047ea9-9fd0-4ceb-8e75-c9608430761f, po
 PASS sample 'promisable order that takes one part from two lots' (4a431035-2a40-4896-b4db-51237915f9fc, position 16, promisable): API detail equals the reference
 PASS sample 'first order that is short' (0c6bed45-8d5f-4f9c-96b7-d6db35225ca3, position 54, short): API detail equals the reference
 PASS sample 'late order short on several parts (stock expires before its ship date)' (60efc314-c879-4c18-a9bc-5d96cdea92c1, position 400, short): API detail equals the reference
+PASS inbound evidence per part (in transit: shipments, quantity, ETA range; open purchase orders: lines, quantity, date range) equals raw rows (16 parts)
+PASS short part of a short order carries the inbound evidence, incl. quantity in transit due by its ship date
+PASS inbound evidence does not change the allocation (counts unchanged)
+PASS orders whose committed ship date is already past (11) are checked with the snapshot date as ship date
+PASS   ... and the API reports shipDateUsed = snapshot date for such an order
+  boundary: PART002 lot expiring 2027-01-27, ship date 2026-12-11, 47 days apart: usable with minDays=47: 0; with minDays=46: 1530; lot quantity 1530
+PASS shelf-life boundary: a lot with exactly minDays left on the ship date is not usable, with minDays - 1 it is
+PASS minDays 999: no lot is usable, every open order is short, nothing is allocated
+PASS exact fit: order at position 53 needs exactly what is left of a part and is promisable
+PASS a short order does not block the queue: 47 orders after the first short one (position 54) are promisable
+PASS   ... sample: order at position 55 is promisable although position 54 is short
+  orders covered under different sequences (reference): {'committed ship date (the rule in force)': 100, 'smallest need of PART001 first': 122, 'latest committed ship date first': 101}
+PASS the rule in force gives the API's count; other sequences give other counts (the result is a priority outcome, not a maximum)
 PASS a Closed order is not checked (status notChecked)
 PASS unknown order: HTTP 404
 PASS missing order: HTTP 400

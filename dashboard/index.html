@@ -169,6 +169,7 @@ async function humidity() {
     <span>Rule</span><span>${s.threshold}% for ${s.minHours} h, ${s.lookAheadHours} h forecast</span>
     <span>Open issue</span><span>${high ? esc(s.issueUid) : "none"}</span>
     <span>Locations in state High (KPI)</span><span data-v="hum.kpi">${k.values[0].value}</span></div>
+    <div class="note">Readings: <b data-v="hum.source">${s.source === "generated-fixture" ? "GENERATED FIXTURE, not real weather" : esc(s.source)}</b></div>
     <div class="note">${esc(s.locationId)} · ${high ? `at or above the threshold for ${s.sustainedHours} h from ${esc(s.sustainedStart.slice(0, 16).replace("T", " "))} UTC, observed and forecast` : "an issue is raised only after the configured number of hours"}</div>`;
   return {s, share: share.values[0].details};
 }
@@ -203,12 +204,13 @@ async function promise() {
     <div class="stack" style="margin-top:8px"><i style="flex:${o.promisable};background:var(--ontime)" data-tip="Promisable: ${o.promisable} orders"></i><i style="flex:${o.short};background:var(--late)" data-tip="Short: ${o.short} orders"></i></div>
     <div class="note">Parts most often missing: ${tight.map(p => `<b>${esc(p.partId)}</b> (<span data-v="pr.part.${esc(p.partId)}">${p.shortOrders}</span> orders; ${fmt(p.available)} on hand, demand ${fmt(p.demandOpenOrders)})`).join(", ")}</div>
     <div style="margin-top:8px"><select id="prorder" aria-label="Order"></select><div id="prdetail" class="note"></div></div>
-    <div class="note">Orders are served by committed ship date; a lot counts only if more than ${s.minDays} days of shelf life remain on the ship date.</div>`;
+    <div class="note">Orders are served by committed ship date; a lot counts only if more than ${s.minDays} days of shelf life remain on the ship date. This is the outcome of that priority, not the largest number of orders that could ship.</div>`;
   const sel = $("#prorder");
   sel.innerHTML = s.shortOrders.slice(0, 200).map(r => `<option value="${esc(r.order)}">short · ships ${esc(r.committedShipDate)} · ${esc(r.customerId)} · ${esc(r.order.slice(0, 8))}</option>`).join("");
   sel.onchange = async () => { const url = `/api/holiday/promise/check?order=${encodeURIComponent(sel.value)}`; $("#prurl").textContent = url.replace("/api/holiday", "");
     try { const d = await get(url); $("#prdetail").innerHTML = `Position ${d.queuePosition} of ${d.openOrders} · <b data-v="pr.detail.status">${esc(d.status)}</b> · ` +
-        d.parts.map(p => `${esc(p.partId)}: need ${p.need}, usable ${p.usableWhenChecked}${p.short ? `, <b>short ${p.short}</b>` : ""}`).join(" · "); }
+        d.parts.filter(p => p.short).map(p => `<b>${esc(p.partId)} short ${p.short}</b> (need ${p.need}, usable ${p.usableWhenChecked}; inbound, not allocated: ${fmt(p.inbound.inTransit.quantityDueByShipDate)} in transit due by the ship date, ${fmt(p.inbound.openPurchaseOrders.quantity)} on open purchase orders)`).join(" · ") +
+        ` · ${d.parts.filter(p => !p.short).length} other parts covered`; }
     catch (e) { $("#prdetail").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
   if (sel.options.length) await sel.onchange();
 }

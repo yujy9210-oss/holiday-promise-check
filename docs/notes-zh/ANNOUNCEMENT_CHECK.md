@@ -1,5 +1,7 @@
 # 主办方公告原文核对
 
+> 核对记录(2026-12-11 16:54–16:56)。文中"目前缺…/还没做"是核对当时的状态;这些缺口之后都已补上(production 文件入站、湿度 cube 和 Business KPI、一屏看板),现状以仓库根目录的英文 `README.md` 为准。
+
 核对时间:2026-12-11 16:54–16:56 CST。只读了主办方页面和主办方在评论区的答复,没有打开任何参赛作品。
 
 来源:
@@ -23,7 +25,7 @@
 - 原文没有 must / required / mandatory 之类的措辞修饰这些特性,也没有说不用就不合格。它们以"要使用的特性"的形式列出,**不是可选建议的口吻,但也没有写成淘汰条件**。
 - 明确写成硬性要求的只有 "General Requirements" 一节(见第 3 节),其中与 SCO 相关的只有一条:必须使用指定镜像。技术加分页另有一句 "Your application must use InterSystems Supply Chain Orchestrator (SCO)."
 - 评审要点页:"Address the contest task thoroughly … Make it easy for reviewers to connect the contest objectives with specific features in your application." 该页自称是建议而非评分细则。
-- **结论:特性清单不是书面的淘汰条件,但评审会按它对照。** 任务 3 目前缺 Data Integration 和 Business KPI,任务 4 的 Dashboard 还没做,这两处是对照时会被看到的缺口。
+- **结论:特性清单不是书面的淘汰条件,但评审会按它对照。** (核对当时:任务 3 缺 Data Integration 和 Business KPI,任务 4 的 Dashboard 还没做;三项之后均已实现)这两处是对照时会被看到的缺口。
 
 ## 2. 是否指定"原生"实现
 

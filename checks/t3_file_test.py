@@ -45,7 +45,8 @@ check("the service uses the standard EnsLib.File.InboundAdapter", len(adapter) =
 r0, h0 = max_id("HolidayPromise_Interop.HumidityResponse"), max_id("Ens.MessageHeader")
 p = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "humidity_collect.py"), "--via", "file", "--past-days", "31"], capture_output=True, text=True)
 print(p.stdout.strip()); print(p.stderr.strip()[-400:]) if p.returncode else None
-check("collector fetched Open-Meteo and dropped a file", p.returncode == 0 and "dropped " in p.stdout, p.stderr)
+if "GENERATED FIXTURE" in p.stdout: print("NOTE: the weather source was not reachable; this run uses a GENERATED FIXTURE, not real weather")
+check("collector dropped a readings file (Open-Meteo, or the generated fixture if the source is unreachable)", p.returncode == 0 and "dropped " in p.stdout, p.stderr)
 fname = p.stdout.split("dropped ")[1].split(" ")[0] if "dropped " in p.stdout else "?"
 resp, waited = wait_response(r0)
 print(f"response after {waited}s:", {k: v for k, v in (resp or {}).items() if k != "Result"})

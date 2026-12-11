@@ -137,6 +137,110 @@ for title, o in samples:
         doc.append(f"| {pid} | {p['need']} / {o['need'][pid]} | {p['usableWhenChecked']} / {o['usable'][pid]} | {p['short']} / {max(0, o['need'][pid] - o['usable'][pid])} | {lots_api} | {lots_ref} |")
     doc.append("")
 
+# ---- inbound supply shown as evidence (not allocated)
+ships = fetch_all("supplyshipments"); pos = fetch_all("purchaseorders")
+ref_in = {}
+for sh in ships:
+    if sh.get("actualTimeOfArrival"): continue
+    for l in sh["lineItems"]:
+        e = ref_in.setdefault(l["productId"], {"n": 0, "q": 0, "etas": [], "po_n": 0, "po_q": 0, "po_d": []})
+        e["n"] += 1; e["q"] += l["quantityShipped"]; e["etas"].append((sh["estimatedTimeOfArrival"][:10], l["quantityShipped"]))
+for po in pos:
+    if po["orderStatus"].lower() != "open": continue
+    for l in po["lineItems"]:
+        e = ref_in.setdefault(l["productId"], {"n": 0, "q": 0, "etas": [], "po_n": 0, "po_q": 0, "po_d": []})
+        e["po_n"] += 1; e["po_q"] += l["quantity"]; e["po_d"].append(po["requestedDeliveryDate"][:10])
+bad = {}
+for p_ in summary["parts"]:
+    e = ref_in.get(p_["partId"], {"n": 0, "q": 0, "etas": [], "po_n": 0, "po_q": 0, "po_d": []}); i_ = p_["inbound"]
+    exp = (e["n"], e["q"], min(x[0] for x in e["etas"]) if e["etas"] else "", max(x[0] for x in e["etas"]) if e["etas"] else "", e["po_n"], e["po_q"], min(e["po_d"]) if e["po_d"] else "", max(e["po_d"]) if e["po_d"] else "")
+    got = (i_["inTransit"]["shipments"], i_["inTransit"]["quantity"], i_["inTransit"]["earliestEta"], i_["inTransit"]["latestEta"], i_["openPurchaseOrders"]["lines"], i_["openPurchaseOrders"]["quantity"], i_["openPurchaseOrders"]["earliestRequestedDelivery"], i_["openPurchaseOrders"]["latestRequestedDelivery"])
+    if got != exp: bad[p_["partId"]] = (got, exp)
+check(f"inbound evidence per part (in transit: shipments, quantity, ETA range; open purchase orders: lines, quantity, date range) equals raw rows ({len(summary['parts'])} parts)", not bad, bad)
+st, d = api(f"/api/holiday/promise/check?order={first_short['uid']}")
+sp = [x for x in d["parts"] if x["short"] > 0]
+exp_due = {x["partId"]: sum(q for eta, q in ref_in[x["partId"]]["etas"] if eta <= first_short["ship"]) for x in sp}
+check("short part of a short order carries the inbound evidence, incl. quantity in transit due by its ship date", bool(sp) and all(x.get("inbound", {}).get("inTransit", {}).get("quantityDueByShipDate") == exp_due[x["partId"]] for x in sp) and all("inbound" not in x for x in d["parts"] if x["short"] == 0), (exp_due, sp))
+same_alloc = summary["orders"]["promisable"] == sum(o["status"] == "promisable" for o in ref)
+check("inbound evidence does not change the allocation (counts unchanged)", same_alloc)
+doc += ["## Inbound supply (evidence only)\n",
+        "Inbound supply is listed next to a shortage but never allocated: an inbound lot has no expiration date yet, so the shelf-life rule cannot be applied to it. In transit = supply shipments without an actual arrival; open purchase orders = status Open (no shipment yet).\n",
+        "| Part | Orders short on it | In transit: shipments / quantity / ETA range | Open purchase orders: lines / quantity / requested delivery range |", "|---|---|---|---|"]
+for p_ in summary["parts"]:
+    i_ = p_["inbound"]; t_ = i_["inTransit"]; o_ = i_["openPurchaseOrders"]
+    doc.append(f"| {p_['partId']} | {p_['shortOrders']} | {t_['shipments']} / {t_['quantity']} / {t_['earliestEta']} to {t_['latestEta']} | {o_['lines']} / {o_['quantity']} / {o_['earliestRequestedDelivery']} to {o_['latestRequestedDelivery']} |")
+x = sp[0]
+doc += ["", f"Example: order `{first_short['uid']}` (ship date {first_short['ship']}) is short {x['short']} of {x['partId']}; {x['inbound']['inTransit']['quantityDueByShipDate']} units of it are in transit with an ETA on or before that date.\n"]
+
+# ---- boundaries and queue behaviour
+past = [o for o in ref if o["committedShipDate"] < ASOF.isoformat()]
+check(f"orders whose committed ship date is already past ({len(past)}) are checked with the snapshot date as ship date", bool(past) and all(o["ship"] == ASOF.isoformat() for o in past))
+st, d = api(f"/api/holiday/promise/check?order={past[0]['uid']}")
+check("  ... and the API reports shipDateUsed = snapshot date for such an order", d.get("shipDateUsed") == ASOF.isoformat() and d["order"]["committedShipDate"] == past[0]["committedShipDate"], d)
+# shelf-life boundary: for the first order and its first part, the lot that expires latest
+o1 = ref[0]; part1 = sorted(o1["need"])[0]
+lots1 = sorted((D(r["expirationDate"]), r["uid"], r.get("quantity", 0) - r.get("quantityReserved", 0)) for r in inv if r["productId"] == part1 and r.get("quantity", 0) - r.get("quantityReserved", 0) > 0)
+last_exp = lots1[-1][0]; gap = (last_exp - D(o1["ship"])).days; qty_last = sum(l[2] for l in lots1 if l[0] == last_exp)
+def usable_api(md):
+    st, d = api(f"/api/holiday/promise/check?order={o1['uid']}&minDays={md}")
+    return next(x["usableWhenChecked"] for x in d["parts"] if x["partId"] == part1)
+u_at, u_below = usable_api(gap), usable_api(gap - 1)
+print(f"  boundary: {part1} lot expiring {last_exp}, ship date {o1['ship']}, {gap} days apart: usable with minDays={gap}: {u_at}; with minDays={gap - 1}: {u_below}; lot quantity {qty_last}")
+check("shelf-life boundary: a lot with exactly minDays left on the ship date is not usable, with minDays - 1 it is", u_at == 0 and u_below == qty_last, (u_at, u_below, qty_last))
+st, d = api("/api/holiday/promise/summary?minDays=999")
+check("minDays 999: no lot is usable, every open order is short, nothing is allocated", d["orders"]["promisable"] == 0 and all(x["allocated"] == 0 for x in d["parts"]), d.get("orders"))
+exact = [o for o in ref if o["status"] == "promisable" and any(o["usable"][p_] == o["need"][p_] for p_ in o["need"])]
+if exact:
+    st, d = api(f"/api/holiday/promise/check?order={exact[0]['uid']}")
+    check(f"exact fit: order at position {exact[0]['pos']} needs exactly what is left of a part and is promisable", d.get("status") == "promisable" and detail_ok(exact[0], d), d)
+else: print("  exact fit (need = usable): no such order in this dataset; the >= comparison is covered by the full reference comparison")
+# queue: a short order does not block later ones
+first_short_pos = first_short["pos"]; later_ok = [o for o in ref if o["pos"] > first_short_pos and o["status"] == "promisable"]
+check(f"a short order does not block the queue: {len(later_ok)} orders after the first short one (position {first_short_pos}) are promisable", len(later_ok) > 0)
+overtake = later_ok[0]
+st, d = api(f"/api/holiday/promise/check?order={overtake['uid']}")
+check(f"  ... sample: order at position {overtake['pos']} is promisable although position {first_short_pos} is short", d.get("status") == "promisable" and detail_ok(overtake, d), d)
+# not a maximum: other sequences cover a different number of orders (reference only)
+def count_with(key):
+    global orders_raw
+    keep = orders_raw
+    opens = sorted((o for o in keep if o["orderStatus"].lower() == "open"), key=key)
+    lots = {}
+    for r in inv:
+        a = r.get("quantity", 0) - r.get("quantityReserved", 0)
+        if a > 0: lots.setdefault(r["productId"], []).append([D(r["expirationDate"]), r["uid"], a])
+    for v in lots.values(): v.sort()
+    bomd = {}
+    for b in boms: bomd.setdefault(b["productId"], []).append((b["itemId"], b["quantity"]))
+    n_ok = 0
+    for o in opens:
+        limit = max(D(o["committedShipDate"]), ASOF) + datetime.timedelta(days=21); need = {}
+        for l in o["lineItems"]:
+            for part, q in bomd[l["productId"]]: need[part] = need.get(part, 0) + l["quantity"] * q
+        if any(sum(l[2] for l in lots.get(p_, []) if l[0] > limit) < need[p_] for p_ in need): continue
+        n_ok += 1
+        for p_, k in need.items():
+            for l in lots[p_]:
+                if k and l[0] > limit and l[2] > 0: t = min(k, l[2]); l[2] -= t; k -= t
+    return n_ok
+bomq = {}
+for b in boms: bomq.setdefault(b["productId"], {})[b["itemId"]] = b["quantity"]
+scarce = max(summary["parts"], key=lambda x: x["shortOrders"])["partId"]
+need_scarce = lambda o: sum(l["quantity"] * bomq[l["productId"]].get(scarce, 0) for l in o["lineItems"])
+alt = {"committed ship date (the rule in force)": count_with(lambda o: (o["committedShipDate"], o["orderPlacedDate"], o["uid"])),
+       f"smallest need of {scarce} first": count_with(lambda o: (need_scarce(o), o["committedShipDate"], o["uid"])),
+       "latest committed ship date first": count_with(lambda o: (o["committedShipDate"], o["uid"]), ) if False else count_with(lambda o: tuple(-ord(c) for c in o["committedShipDate"]))}
+print("  orders covered under different sequences (reference):", alt)
+check("the rule in force gives the API's count; other sequences give other counts (the result is a priority outcome, not a maximum)", alt["committed ship date (the rule in force)"] == summary["orders"]["promisable"] and len(set(alt.values())) > 1, alt)
+doc += ["## Boundaries and queue behaviour\n",
+        f"- {len(past)} open orders have a committed ship date before the snapshot date; they are checked with the snapshot date as ship date.",
+        f"- Shelf-life boundary: {part1} has a lot expiring {last_exp}, {gap} days after the ship date of the first order. With `minDays={gap}` the API counts {u_at} usable units for that order, with `minDays={gap - 1}` it counts {u_below} (the lot holds {qty_last}).",
+        "- `minDays=999`: every open order is short and nothing is allocated.",
+        f"- A short order takes nothing and does not block the queue: the first short order is at position {first_short_pos}; {len(later_ok)} later orders are promisable, the first of them at position {overtake['pos']} (`{overtake['uid']}`).",
+        "", "## Not a maximum\n",
+        "The number of covered orders is the outcome of the priority rule (earliest committed ship date first). It is **not** the largest number of orders that could be shipped. The same reference implementation with other sequences:\n",
+        "| Sequence | Orders covered |", "|---|---|"] + [f"| {k} | {v} |" for k, v in alt.items()] + [""]
+
 # ---- edges
 closed = next(o for o in orders_raw if o["orderStatus"].lower() == "closed")
 st, d = api(f"/api/holiday/promise/check?order={closed['uid']}"); check("a Closed order is not checked (status notChecked)", st == 200 and d.get("status") == "notChecked", (st, d))

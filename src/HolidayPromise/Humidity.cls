@@ -7,7 +7,7 @@
 /// and that run is still going on now or lies ahead. Settings: HolidayPromise.Data.HumidityConfig.
 ///
 /// Why the issue is written here and not by an issue-generating KPI: SCO 1.7.3 never raises a KPI issue
-/// again for the same KPI and object once an earlier one was closed (measured, see INTROSPECTION.md),
+/// again for the same KPI and object once an earlier one was closed (measured, see docs/notes-zh/INTROSPECTION.md),
 /// and humidity comes back. The Business KPIs on the humidity cubes are therefore used for monitoring only.
 ///
 /// Assumption (demo): the readings are OUTDOOR humidity at the warehouse coordinates from a public

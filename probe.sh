@@ -35,12 +35,12 @@ iris_run() { docker exec -i "$(sco_cid)" iris session IRIS -U "$1"; }   # Object
 if [ "${1:-}" = "--down" ]; then compose down; exit $?; fi
 
 step "0. dockerd"
-if ! docker info >/dev/null 2>&1; then
+if ! docker info >/dev/null 2>&1 && [ "$(id -u)" = 0 ]; then
   echo "dockerd not reachable, starting it (log: $LOG/dockerd.log)"
   nohup dockerd > "$LOG/dockerd.log" 2>&1 &
   for i in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
 fi
-docker info >/dev/null 2>&1 || { fail "dockerd did not start, see $LOG/dockerd.log"; exit 1; }
+docker info >/dev/null 2>&1 || { fail "the Docker daemon is not reachable. Start Docker and make sure this user may use it (docker ps). This script starts the daemon itself only when run as root (log: $LOG/dockerd.log)"; exit 1; }
 docker --version
 
 step "1. official repos at pinned commits"

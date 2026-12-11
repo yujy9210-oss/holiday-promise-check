@@ -40,9 +40,12 @@ try:
     time.sleep(1.5)
     os.makedirs(os.path.join(ROOT, "docs", "screenshots"), exist_ok=True)
     shot = os.path.join(ROOT, "docs", "screenshots", "dashboard.png")
-    p = subprocess.run(["node", os.path.join(ROOT, "tools", "dashboard_shot.js"), shot, "2", f"http://localhost:{PORT}/"], capture_output=True, text=True,
-                       env=dict(os.environ, NODE_PATH=os.environ.get("NODE_PATH", subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip())))
-    if p.returncode: sys.exit("could not render the dashboard: " + p.stderr[-600:])
+    env = dict(os.environ, NODE_PATH=os.environ.get("NODE_PATH", subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()))
+    for attempt in (1, 2, 3):          # the page gets 120 s to load (tools/dashboard_shot.js); a slow render is retried
+        p = subprocess.run(["node", os.path.join(ROOT, "tools", "dashboard_shot.js"), shot, "2", f"http://localhost:{PORT}/"], capture_output=True, text=True, env=env)
+        if p.returncode == 0: break
+        print(f"render attempt {attempt} failed: {p.stderr.strip().splitlines()[-1] if p.stderr.strip() else p.returncode}")
+    if p.returncode: sys.exit("could not render the dashboard after 3 attempts: " + p.stderr[-600:])
     page = json.loads(p.stdout); V = page["vals"]
 finally:
     srv.terminate()
@@ -131,6 +134,8 @@ while hourly.get(t.strftime("%Y-%m-%d %H"), float(cur["relativeHumidity"]) if ru
 rec("Warehouse humidity", "hours in a row at or above the threshold", V["hum.run"], str(run), f"readings table: consecutive hourly values >= {cfg['threshold']}% back from the current hour")
 high = int(sql("SELECT COUNT(*) AS n FROM HolidayPromise_Data.HumidityStatus WHERE state='High'")[0]["n"])
 open_issues = int(sql("SELECT COUNT(*) AS n FROM SC_Data.Issue WHERE triggerObjectId='HumidityHigh' AND status='open'")[0]["n"])
+src_now = sql("SELECT TOP 1 %EXACT(source) AS s FROM HolidayPromise_Data.HumidityReading WHERE kind='current' ORDER BY observedAt DESC")[0]["s"]
+rec("Warehouse humidity", "source of the readings", V["hum.source"], "GENERATED FIXTURE, not real weather" if src_now == "generated-fixture" else src_now, "SQL: source of the latest reading of kind current")
 rec("Warehouse humidity", "state", V["hum.state"], "Sustained high humidity" if open_issues else "Normal", "SQL on SC_Data.Issue: an open HumidityHigh issue exists or not")
 rec("Warehouse humidity", "locations in state High (KPI)", V["hum.kpi"], str(high), "SQL on HolidayPromise_Data.HumidityStatus")
 
