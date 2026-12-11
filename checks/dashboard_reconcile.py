@@ -90,6 +90,34 @@ for b in ("expired", "expiringSoon", "good"):
 first = sorted({r["productId"] for r in inv})[0]
 elig = sorted((r for r in inv if r["productId"] == first and (T(r["expirationDate"]).date() - ASOF).days > MIN_DAYS and r.get("quantity", 0) - r.get("quantityReserved", 0) > 0), key=lambda r: r["expirationDate"])
 rec("Next lot to use", f"lot for {first}", V["lot.id"], elig[0]["uid"] if elig else "No eligible lot", "Data API productinventories: earliest expiry among lots with more than 21 days left and stock available")
+# promise check (the full reconciliation is checks/promise_test.py; here: the figures shown on the card)
+bom = {}
+for b in fetch_all("billofmaterials"): bom.setdefault(b["productId"], []).append((b["itemId"], b["quantity"]))
+lots = {}
+for r in inv:
+    a = r.get("quantity", 0) - r.get("quantityReserved", 0)
+    if a > 0: lots.setdefault(r["productId"], []).append([T(r["expirationDate"]).date(), r["uid"], a])
+for v in lots.values(): v.sort()
+n_ok = v_ok = 0; short_by_part = {}
+queue = sorted((o for o in orders if o["orderStatus"].lower() == "open"), key=lambda o: (o["committedShipDate"], o["orderPlacedDate"], o["uid"]))
+for o in queue:
+    limit = max(T(o["committedShipDate"]).date(), ASOF) + datetime.timedelta(days=MIN_DAYS); need = {}
+    for l in o["lineItems"]:
+        for part, q in bom[l["productId"]]: need[part] = need.get(part, 0) + l["quantity"] * q
+    miss = [p for p in need if sum(l[2] for l in lots.get(p, []) if l[0] > limit) < need[p]]
+    for p in miss: short_by_part[p] = short_by_part.get(p, 0) + 1
+    if miss: continue
+    n_ok += 1; v_ok += round(o["orderValue"] * 100)
+    for p, k in need.items():
+        for l in lots[p]:
+            if k and l[0] > limit and l[2] > 0: t = min(k, l[2]); l[2] -= t; k -= t
+how = "Data API salesorders (Open) + billofmaterials + productinventories: allocation by committed ship date, lots with more than 21 days left on the ship date"
+rec("Promise check", "open orders", V["pr.open"], n(len(queue)), how)
+rec("Promise check", "promisable orders", V["pr.promisable"], n(n_ok), how)
+rec("Promise check", "short orders", V["pr.short"], n(len(queue) - n_ok), how)
+rec("Promise check", "order value covered", V["pr.value"], f"${v_ok / 100:,.2f}", how)
+for p, c in sorted(short_by_part.items(), key=lambda x: -x[1])[:3]:
+    rec("Promise check", f"orders short on {p}", V.get(f"pr.part.{p}"), str(c), how)
 # humidity
 h = sql("SELECT SUM(CASE WHEN relativeHumidity>=85 THEN 1 ELSE 0 END) AS hi, COUNT(*) AS n FROM HolidayPromise_Data.HumidityReading WHERE kind='hourly'")[0]
 rec("Humidity chart", "hours at or above 85%", V["hum.share.raw"], n(int(h["hi"])), "SQL on HolidayPromise_Data.HumidityReading, kind hourly")
@@ -120,6 +148,7 @@ with open(os.path.join(ROOT, "docs", "DASHBOARD_RECONCILIATION.md"), "w") as f:
             "- **Late sales orders (213)**: sales orders that are not Closed and whose committed ship date is before the snapshot date. 120 of them are FullShip (everything shipped, order not closed yet); 93 are not yet shipped in full.\n"
             "- **Supplier on time**: delivered supply shipments whose actual arrival is no more than 8 hours after the reference time. Early (more than 8 hours before) counts as on time. The 8-hour bands are those of the built-in `SupplyShipmentCube`. Committed and Requested are shown side by side because they rank the suppliers differently.\n"
             f"- **Expiry bands**: calendar days from the snapshot date to the expiration date: expired (< 0), expiring soon (0 to {MIN_DAYS}, both ends), good (> {MIN_DAYS}). The built-in `ProductInventoryCube` uses a 7-day band against the system clock instead; its Expired count is the same 8 lots.\n"
+            "- **Promise check**: only Open sales orders, exploded through the bill of materials, served by committed ship date from the shared stock on hand; a lot counts only if more than 21 days of shelf life remain on the ship date; an order takes stock only if all its parts are covered. Inbound supply is not counted, so short means not covered by the stock on hand today. Full reconciliation: `docs/PROMISE_CHECK_RECONCILIATION.md`.\n"
             "- **Closed revenue**: sum of `orderValue` of Closed sales orders; equals the sum of their order lines.\n"
             "- **Humidity**: outdoor relative humidity at the warehouse coordinates (Open-Meteo), a proxy for storage conditions; rule and calibration in `docs/HUMIDITY_CALIBRATION.md`.\n")
 print(f"RESULT: {'ALL MATCH' if not failed else str(failed) + ' MISMATCH'} ({len(rows_out)} figures)")

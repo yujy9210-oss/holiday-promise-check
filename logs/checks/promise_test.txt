@@ -1,0 +1,29 @@
+raw rows from the Data API: 3620 sales orders, 39 BOM rows, 120 inventory rows
+  [default: asOf 2026-12-11, minDays 21] reference: 400 open, 100 promisable, 300 short | API: {'open': 400, 'promisable': 100, 'short': 300}
+PASS [default: asOf 2026-12-11, minDays 21] counts of open / promisable / short orders
+PASS [default: asOf 2026-12-11, minDays 21] order value promisable / short (9293.14 / 32068.74)
+PASS [default: asOf 2026-12-11, minDays 21] every short order: same order, queue position and short parts (300 orders)
+PASS [default: asOf 2026-12-11, minDays 21] every part: available, demand, allocated, remaining, short orders (16 parts)
+  [minDays 0] reference: 400 open, 170 promisable, 230 short | API: {'open': 400, 'promisable': 170, 'short': 230}
+PASS [minDays 0] counts of open / promisable / short orders
+PASS [minDays 0] order value promisable / short (14712.03 / 26649.85)
+PASS [minDays 0] every short order: same order, queue position and short parts (230 orders)
+PASS [minDays 0] every part: available, demand, allocated, remaining, short orders (16 parts)
+  [asOf 2026-12-25] reference: 400 open, 79 promisable, 321 short | API: {'open': 400, 'promisable': 79, 'short': 321}
+PASS [asOf 2026-12-25] counts of open / promisable / short orders
+PASS [asOf 2026-12-25] order value promisable / short (7398.51 / 33963.37)
+PASS [asOf 2026-12-25] every short order: same order, queue position and short parts (321 orders)
+PASS [asOf 2026-12-25] every part: available, demand, allocated, remaining, short orders (16 parts)
+PASS all 400 open orders: /promise/check detail (lines, needs, usable stock, lots taken, shortage) equals the reference
+PASS four distinct sample orders found
+PASS sample 'first order in the queue' (95047ea9-9fd0-4ceb-8e75-c9608430761f, position 1, promisable): API detail equals the reference
+PASS sample 'promisable order that takes one part from two lots' (4a431035-2a40-4896-b4db-51237915f9fc, position 16, promisable): API detail equals the reference
+PASS sample 'first order that is short' (0c6bed45-8d5f-4f9c-96b7-d6db35225ca3, position 54, short): API detail equals the reference
+PASS sample 'late order short on several parts (stock expires before its ship date)' (60efc314-c879-4c18-a9bc-5d96cdea92c1, position 400, short): API detail equals the reference
+PASS a Closed order is not checked (status notChecked)
+PASS unknown order: HTTP 404
+PASS missing order: HTTP 400
+PASS bad asOf: HTTP 400
+PASS bad minDays: HTTP 400
+PASS conservation: stock allocated (1359) = needs of the promisable orders (1359); no lot goes negative
+RESULT: ALL RECONCILED

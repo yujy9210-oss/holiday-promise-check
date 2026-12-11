@@ -1,4 +1,4 @@
-rendered: page height 1068 px at 1440 wide, console errors: []
+rendered: page height 1177 px at 1440 wide, console errors: []
 PASS Page / console errors: page 0 vs independent 0
 raw rows from the Data API: 3620 sales orders, 7161 order lines, 1777 supply shipments, 6 suppliers, 120 inventory rows
 PASS Late sales orders / total: page '213' vs independent '213'
@@ -33,10 +33,17 @@ PASS Inventory lots by expiry / expiringSoon units available: page '64,569' vs i
 PASS Inventory lots by expiry / good lots: page '58' vs independent '58'
 PASS Inventory lots by expiry / good units available: page '53,123' vs independent '53,123'
 PASS Next lot to use / lot for PART001: page '179458b8-4e8d-4c9a-9d5d-e45fe68c8012' vs independent '179458b8-4e8d-4c9a-9d5d-e45fe68c8012'
+PASS Promise check / open orders: page '400' vs independent '400'
+PASS Promise check / promisable orders: page '100' vs independent '100'
+PASS Promise check / short orders: page '300' vs independent '300'
+PASS Promise check / order value covered: page '$9,293.14' vs independent '$9,293.14'
+PASS Promise check / orders short on PART001: page '218' vs independent '218'
+PASS Promise check / orders short on PART003: page '124' vs independent '124'
+PASS Promise check / orders short on PART016: page '107' vs independent '107'
 PASS Humidity chart / hours at or above 85%: page '137' vs independent '137'
 PASS Humidity chart / hours in the history: page '754' vs independent '754'
 PASS Warehouse humidity / current reading: page '89' vs independent '89'
 PASS Warehouse humidity / hours in a row at or above the threshold: page '4' vs independent '4'
 PASS Warehouse humidity / state: page 'Normal' vs independent 'Normal'
 PASS Warehouse humidity / locations in state High (KPI): page '0' vs independent '0'
-RESULT: ALL MATCH (39 figures)
+RESULT: ALL MATCH (46 figures)

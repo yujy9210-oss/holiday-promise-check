@@ -19,6 +19,8 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/humidity/config" Method="PUT" Call="PutHumidityConfig"/>
 <Route Url="/humidity/series" Method="GET" Call="GetHumiditySeries"/>
 <Route Url="/dashboard/summary" Method="GET" Call="GetDashboardSummary"/>
+<Route Url="/promise/summary" Method="GET" Call="GetPromiseSummary"/>
+<Route Url="/promise/check" Method="GET" Call="GetPromiseCheck"/>
 <Route Url="/health" Method="GET" Call="Health"/>
 </Routes>
 }
@@ -139,6 +141,24 @@ ClassMethod GetHumiditySeries() As %Status
     set hours=$get(%request.Data("hours",1),168)
     if (hours'?1.4N)||(hours<1) { set hours=168 }
     set sc=##class(HolidayPromise.Dashboard).HumiditySeries($get(%request.Data("locationId",1)),hours,.result)
+    write result.%ToJSON()
+    quit $$$OK
+}
+
+/// GET /promise/summary[?asOf=YYYY-MM-DD][&minDays=21]  allocation of the stock on hand to all open sales orders
+ClassMethod GetPromiseSummary() As %Status
+{
+    set sc=##class(HolidayPromise.Promise).Summary($get(%request.Data("asOf",1)),$get(%request.Data("minDays",1)),.result,.httpStatus)
+    set %response.Status=httpStatus
+    write result.%ToJSON()
+    quit $$$OK
+}
+
+/// GET /promise/check?order=UID[&asOf=YYYY-MM-DD][&minDays=21]  one open sales order: parts needed, lots taken, shortages
+ClassMethod GetPromiseCheck() As %Status
+{
+    set sc=##class(HolidayPromise.Promise).Check($get(%request.Data("order",1)),$get(%request.Data("asOf",1)),$get(%request.Data("minDays",1)),.result,.httpStatus)
+    set %response.Status=httpStatus
     write result.%ToJSON()
     quit $$$OK
 }

@@ -77,7 +77,9 @@ svg text{font:11px system-ui,sans-serif;fill:var(--text2)}
   <section class="card c5" id="card-lot"><h2>Next lot to use (skips expired lots and lots expiring within 21 days)</h2>
     <div class="body"><select id="item" aria-label="Item"></select><div id="lot"></div></div>
     <div class="src"><b>Source</b> <code id="loturl">GET /api/holiday/lots/next?item=…</code> · class <code>HolidayPromise.Lots</code> on <code>SC_Data.ProductInventory</code></div></section>
-  <section class="card c12" id="card-series"><h2>Relative humidity at the warehouse, last 7 days and forecast</h2><div class="body"></div>
+  <section class="card c5" id="card-promise"><h2>Promise check: open sales orders against stock on hand</h2><div class="body"></div>
+    <div class="src"><b>Source</b> <code>GET /api/holiday/promise/summary</code> and <code id="prurl">/promise/check?order=…</code> · class <code>HolidayPromise.Promise</code> on <code>SC_Data</code> sales orders, BOM and inventory · inbound supply is not counted</div></section>
+  <section class="card c7" id="card-series"><h2>Relative humidity at the warehouse, last 7 days and forecast</h2><div class="body"></div>
     <div class="src"><b>Source</b> <code>GET /api/holiday/humidity/series</code> (table <code>HolidayPromise_Data.HumidityReading</code>, loaded by the production's Humidity File Service) · share of hours: SCO Business KPI <code>HighHumidityHoursShare</code> on <code>HumidityCube</code></div></section>
 </main>
 <div id="tip"></div>
@@ -173,7 +175,7 @@ async function humidity() {
 async function series(h) {
   if (!h) return;
   const d = await get(`/api/holiday/humidity/series?locationId=${encodeURIComponent(h.s.locationId)}&hours=168`), p = d.points;
-  const W = 1380, H = 150, L = 34, R = 104, T = 8, B = 20, x = i => L + (W - L - R) * i / (p.length - 1), y = v => T + (H - T - B) * (100 - v) / 80;
+  const W = 800, H = 190, L = 34, R = 100, T = 8, B = 20, x = i => L + (W - L - R) * i / (p.length - 1), y = v => T + (H - T - B) * (100 - v) / 80;
   const path = k => { let out = "", pen = false; p.forEach((q, i) => { const on = q.kind === k || (k === "forecast" && p[i + 1] && p[i + 1].kind === "forecast" && q.kind === "hourly");
     if (on) { out += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(q.rh).toFixed(1); pen = true; } else pen = false; }); return out; };
   const days = p.map((q, i) => [q, i]).filter(([q]) => q.t.slice(11, 13) === "00");
@@ -192,11 +194,30 @@ async function series(h) {
       ${p.map((q, i) => `<rect x="${x(i) - (W - L - R) / p.length / 2}" y="${T}" width="${(W - L - R) / p.length}" height="${H - T - B}" fill="transparent" data-tip="${q.t.slice(0, 16).replace("T", " ")} UTC · ${q.rh}% · ${q.kind === "forecast" ? "forecast" : "past hourly value"}"/>`).join("")}
     </svg>`;
 }
+async function promise() {
+  const s = await get("/api/holiday/promise/summary"), o = s.orders, tight = s.parts.filter(p => p.shortOrders).sort((a, b) => b.shortOrders - a.shortOrders).slice(0, 3);
+  const money = v => "$" + Number(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  $("#card-promise .body").innerHTML = `<div style="display:flex;gap:22px;align-items:flex-end">
+      <div><div class="big"><span data-v="pr.promisable">${fmt(o.promisable)}</span> <span style="font-size:15px;font-weight:500;color:var(--text2)">of <span data-v="pr.open">${fmt(o.open)}</span> open orders</span></div><div class="note">can be shipped from stock on hand; <span data-v="pr.short">${fmt(o.short)}</span> are short</div></div>
+      <div class="note">order value covered <b data-v="pr.value">${money(s.orderValue.promisable)}</b><br>short ${money(s.orderValue.short)}</div></div>
+    <div class="stack" style="margin-top:8px"><i style="flex:${o.promisable};background:var(--ontime)" data-tip="Promisable: ${o.promisable} orders"></i><i style="flex:${o.short};background:var(--late)" data-tip="Short: ${o.short} orders"></i></div>
+    <div class="note">Parts most often missing: ${tight.map(p => `<b>${esc(p.partId)}</b> (<span data-v="pr.part.${esc(p.partId)}">${p.shortOrders}</span> orders; ${fmt(p.available)} on hand, demand ${fmt(p.demandOpenOrders)})`).join(", ")}</div>
+    <div style="margin-top:8px"><select id="prorder" aria-label="Order"></select><div id="prdetail" class="note"></div></div>
+    <div class="note">Orders are served by committed ship date; a lot counts only if more than ${s.minDays} days of shelf life remain on the ship date.</div>`;
+  const sel = $("#prorder");
+  sel.innerHTML = s.shortOrders.slice(0, 200).map(r => `<option value="${esc(r.order)}">short · ships ${esc(r.committedShipDate)} · ${esc(r.customerId)} · ${esc(r.order.slice(0, 8))}</option>`).join("");
+  sel.onchange = async () => { const url = `/api/holiday/promise/check?order=${encodeURIComponent(sel.value)}`; $("#prurl").textContent = url.replace("/api/holiday", "");
+    try { const d = await get(url); $("#prdetail").innerHTML = `Position ${d.queuePosition} of ${d.openOrders} · <b data-v="pr.detail.status">${esc(d.status)}</b> · ` +
+        d.parts.map(p => `${esc(p.partId)}: need ${p.need}, usable ${p.usableWhenChecked}${p.short ? `, <b>short ${p.short}</b>` : ""}`).join(" · "); }
+    catch (e) { $("#prdetail").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
+  if (sel.options.length) await sel.onchange();
+}
 async function load() {
   $("#loaded").textContent = "loading…";
   fetch("/api/SC/scdata/v1/backend-version").then(r => r.ok ? r.text() : "").then(v => $("#ver").textContent = v.trim()).catch(() => {});
   await Promise.all([summaryCards().catch(e => ["card-late", "card-rev", "card-exp"].forEach(id => fail(id, e))),
     suppliers().catch(e => ["card-otd", "card-sup"].forEach(id => fail(id, e))),
+    promise().catch(e => fail("card-promise", e)),
     humidity().then(series).catch(e => ["card-hum", "card-series"].forEach(id => fail(id, e)))]);
   $("#loaded").textContent = "loaded " + new Date().toLocaleTimeString();
   document.body.dataset.ready = "1";
