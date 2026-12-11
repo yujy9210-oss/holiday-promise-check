@@ -7,13 +7,14 @@ The page (dashboard/index.html) calls the real SCO endpoints under /api/... ; th
 requests to SCO and adds the Basic credentials from the environment, so no password is typed into the
 browser or stored in a file. Only GET is forwarded, plus POST to the IRIS BI MDX query endpoint
 (read-only). Listens on 127.0.0.1 only."""
-import base64, http.server, os, sys, urllib.request, urllib.error
+import base64, http.server, os, sys, threading, time, urllib.request, urllib.error
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dashboard")
 SCO = os.environ.get("SCO_URL", "http://localhost:52773")
 USER = os.environ.get("SCO_USER", "superuser")
 PASSWORD = os.environ.get("SCO_PASSWORD")
 POST_ALLOWED = ("/api/deepsee/v3/SC/Data/MDXExecute",)
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+GATE = threading.Semaphore(3)      # the Community Edition allows few concurrent connections: queue the page's calls
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args): pass
@@ -25,10 +26,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         req = urllib.request.Request(SCO + self.path, data=data, method=method)
         req.add_header("Authorization", "Basic " + base64.b64encode(f"{USER}:{PASSWORD}".encode()).decode())
         if data is not None: req.add_header("Content-Type", "application/json")
-        try:
-            with OPENER.open(req, timeout=60) as r: self._send(r.status, r.read(), r.headers.get("Content-Type", "application/json"))
-        except urllib.error.HTTPError as e: self._send(e.code, e.read(), e.headers.get("Content-Type", "application/json"))
-        except Exception as e: self._send(502, ('{"error":"SCO is not reachable: %s"}' % str(e).replace('"', "'")).encode(), "application/json")
+        last = None
+        for attempt in (1, 2, 3):          # a call is read-only, so it is safe to repeat after a timeout or a 5xx
+            try:
+                with GATE:
+                    with OPENER.open(req, timeout=20) as r: return self._send(r.status, r.read(), r.headers.get("Content-Type", "application/json"))
+            except urllib.error.HTTPError as e:
+                last = (e.code, e.read(), e.headers.get("Content-Type", "application/json"))
+                if e.code < 500: break
+            except Exception as e:
+                last = (502, ('{"error":"SCO is not reachable: %s"}' % str(e).replace('"', "'")).encode(), "application/json")
+            time.sleep(attempt)
+        self._send(*last)
     def do_GET(self):
         if self.path.startswith("/api/"): return self._forward("GET")
         name = "index.html" if self.path.split("?")[0] in ("/", "/index.html") else None
