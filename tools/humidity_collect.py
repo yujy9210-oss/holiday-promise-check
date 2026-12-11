@@ -11,7 +11,8 @@ Delivery (--via):
 Either way the readings are stored and the humidity issue is opened / refreshed / closed.
 Open-Meteo needs no API key. SCO password comes from $SCO_PASSWORD.
 
-usage: humidity_collect.py [LOCATION_UID] [--via file|rest] [--threshold N] [--drop-dir DIR]
+usage: humidity_collect.py [LOCATION_UID] [--via file|rest] [--past-days N] [--drop-dir DIR]
+                           [--threshold N] [--min-hours N]   (one-off rule overrides, not saved)
        (default location: LOC-WARE-001)
 """
 import json, os, sys, time, urllib.parse, urllib.request
@@ -21,9 +22,9 @@ import sco
 SOURCE = "open-meteo"
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 
-def fetch_weather(lat, lon, attempts=6):
+def fetch_weather(lat, lon, past_days=2, attempts=6):
     q = urllib.parse.urlencode({"latitude": lat, "longitude": lon, "current": "relative_humidity_2m,temperature_2m",
-                                "hourly": "relative_humidity_2m,temperature_2m", "forecast_days": 3, "timezone": "UTC"})
+                                "hourly": "relative_humidity_2m,temperature_2m", "forecast_days": 3, "past_days": past_days, "timezone": "UTC"})
     last = None
     for i in range(attempts):          # the session proxy occasionally resets the connection: retry with backoff
         try:
@@ -39,6 +40,12 @@ def main():
     threshold = None
     if "--threshold" in args:
         i = args.index("--threshold"); threshold = float(args[i + 1]); del args[i:i + 2]
+    min_hours = None
+    if "--min-hours" in args:
+        i = args.index("--min-hours"); min_hours = int(args[i + 1]); del args[i:i + 2]
+    past_days = 2
+    if "--past-days" in args:
+        i = args.index("--past-days"); past_days = int(args[i + 1]); del args[i:i + 2]
     via = "file"
     if "--via" in args:
         i = args.index("--via"); via = args[i + 1]; del args[i:i + 2]
@@ -57,17 +64,22 @@ def main():
         raise SystemExit(f"location {location} has no usable coordinates: {loc.get('coordinates')!r}")
     print(f"location {loc['uid']} ({loc.get('name')}, {loc.get('city')} {loc.get('stateProvince')}) at {lat}, {lon}")
 
-    w = fetch_weather(lat, lon)
+    w = fetch_weather(lat, lon, past_days)
     cur = w["current"]
     readings = [{"observedAt": cur["time"], "kind": "current", "relativeHumidity": cur["relative_humidity_2m"], "temperatureC": cur.get("temperature_2m")}]
     h = w["hourly"]
+    n_hourly = n_forecast = 0
     for t, rh, temp in zip(h["time"], h["relative_humidity_2m"], h["temperature_2m"]):
-        if t > cur["time"] and rh is not None:
-            readings.append({"observedAt": t, "kind": "forecast", "relativeHumidity": rh, "temperatureC": temp})
-    print(f"{SOURCE}: current {cur['relative_humidity_2m']}% at {cur['time']}Z, {len(readings) - 1} hourly forecast readings")
+        if rh is None: continue
+        kind = "forecast" if t > cur["time"] else "hourly"     # past hours: the source's hourly values
+        readings.append({"observedAt": t, "kind": kind, "relativeHumidity": rh, "temperatureC": temp})
+        if kind == "forecast": n_forecast += 1
+        else: n_hourly += 1
+    print(f"{SOURCE}: current {cur['relative_humidity_2m']}% at {cur['time']}Z, {n_hourly} past hourly readings, {n_forecast} hourly forecast readings")
 
     body = {"locationId": loc["uid"], "source": SOURCE, "readings": readings}
     if threshold is not None: body["threshold"] = threshold
+    if min_hours is not None: body["minHours"] = min_hours
     if via == "file":
         name = f"humidity_{loc['uid']}_{cur['time'].replace(':', '').replace('-', '')}_{int(time.time())}.json"
         tmp = os.path.join(drop_dir, name + ".part")          # the service only picks up *.json

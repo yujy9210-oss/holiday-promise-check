@@ -43,7 +43,7 @@ check("the service uses the standard EnsLib.File.InboundAdapter", len(adapter) =
 
 # 1) real file from the collector
 r0, h0 = max_id("HolidayPromise_Interop.HumidityResponse"), max_id("Ens.MessageHeader")
-p = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "humidity_collect.py"), "--via", "file"], capture_output=True, text=True)
+p = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "humidity_collect.py"), "--via", "file", "--past-days", "31"], capture_output=True, text=True)
 print(p.stdout.strip()); print(p.stderr.strip()[-400:]) if p.returncode else None
 check("collector fetched Open-Meteo and dropped a file", p.returncode == 0 and "dropped " in p.stdout, p.stderr)
 fname = p.stdout.split("dropped ")[1].split(" ")[0] if "dropped " in p.stdout else "?"
@@ -52,7 +52,7 @@ print(f"response after {waited}s:", {k: v for k, v in (resp or {}).items() if k 
 check("the production processed the file (response 200 OK)", bool(resp) and resp["HttpStatus"] == "200 OK", resp)
 if resp:
     n = int(resp["Inserted"] or 0) + int(resp["Updated"] or 0)
-    check("1 current + 24 or more forecast readings were stored, none rejected", n >= 25 and int(resp["Rejected"] or 0) == 0, resp)
+    check("1 current + 30 days of hourly history + 24 or more forecast readings were stored, none rejected", n >= 1 + 720 + 24 and int(resp["Rejected"] or 0) == 0, resp)
     body = resp["Result"] if isinstance(resp["Result"], dict) else json.loads(resp["Result"]); ev = body.get("evaluation", {})
     print("  evaluation:", json.dumps(ev))
     check("the process evaluated the humidity rule", "humidityHigh" in ev and ev.get("currentHumidity") is not None, ev)

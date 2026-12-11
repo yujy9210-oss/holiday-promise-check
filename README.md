@@ -52,11 +52,15 @@ SCO_PASSWORD='<superuser 口令>' ./run_all.sh           # 在现有实例上重
 - 同一逻辑也可同步调用:`humidity_collect.py --via rest` → `POST /api/holiday/humidity/readings`。
 - 注意:`HolidayPromise.Setup` 把这两个业务主机加进了 SCO 自带的 `SC.Core.BP.SCDefaultProduction`(只加配置项,不改 SC.Core 的代码)。官方文档建议不要改 `SC.Core.*` 类;这里改的是它的 production 配置,升级 SCO 后需要重跑 `tools/deploy.sh`。
 - 读数存入自建表 `HolidayPromise_Data.HumidityReading`(不改 `SC_Data`)。
-- 规则:以最新一条实测读数的时间为基准,取"实测值和其后 24 小时预报"的峰值;峰值 ≥ 阈值(默认 80%,可在请求里传 `threshold`)即为高湿。
+- 规则(持续高湿):相对湿度连续 `minHours` 小时不低于 `threshold` 才算高湿;连续小时 = 已发生的逐小时读数 + 未来 `lookAheadHours` 小时内的预报,且这段高湿现在仍在持续或即将发生。默认 **85% / 12 小时 / 预报 24 小时**。
+- 校准:`tools/humidity_calibrate.py` 用库里约 30 天逐小时读数统计各阈值×时长会触发多少次,结果在 `docs/HUMIDITY_CALIBRATION.md`(85%/12h:30 天 4 次;"瞬时 ≥80%"会触发 27 次)。
+- 可配置:`GET/PUT /api/holiday/humidity/config`(按库位或 `*` 默认),改完立即重新评估;状态 `GET /api/holiday/humidity/status`。
+- **演示假设**:读数是仓库坐标处的**室外**湿度(Open-Meteo 天气模型),只是仓内储存条件的代理,数据集里没有仓内传感器;阈值是一个月数据的校准值,不是产品质量限值。
 - 高湿时在 `SC_Data.Issue` 建一个 open issue(`triggerType: externalEvent`、`impactedObjectType: Location`);持续高湿只更新同一个 issue;回落后关闭(`resolutionType: noLongerValid`)。
-- 测试 `checks/t3_test.py`(15 项),用真实采集到的读数,通过改阈值驱动 建 → 更新 → 关闭 → 重建。
+- 测试 `checks/t3_test.py`(19 项):规则结果与独立 Python 参考实现在 40 组(阈值,时长)上逐一比对;用一次性规则覆盖驱动 建 → 更新 → 关闭 → 重建;配置接口。
+- 按当前真实读数和默认规则,仓库状态是 Normal(≥85% 只连续了 4 小时),没有打开的湿度 issue;这是规则的真实结果,不是故障。
 - 采集(访问外网)在宿主机上跑:SCO 容器内没有 DNS,也走不了会话代理;进入 IRIS 的那一段走 production 文件入站。
-- 文件入站测试 `checks/t3_file_test.py`(14 项):真实采集文件、损坏文件、未知库位文件。
+- 文件入站测试 `checks/t3_file_test.py`(14 项,含 31 天历史回填):真实采集文件、损坏文件、未知库位文件。
 
 ## 其他文件
 

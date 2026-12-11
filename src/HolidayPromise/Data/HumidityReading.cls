@@ -9,8 +9,8 @@ Property locationId As %String(MAXLEN = 256) [ Required ];
 /// Time the reading is valid for (UTC)
 Property observedAt As %TimeStamp [ Required ];
 
-/// "current" (observed) or "forecast"
-Property kind As %String(VALUELIST = ",current,forecast") [ Required ];
+/// "current" (latest observation), "hourly" (past hourly values from the source) or "forecast" (future hourly values)
+Property kind As %String(VALUELIST = ",current,hourly,forecast") [ Required ];
 
 /// Relative humidity, percent
 Property relativeHumidity As %Numeric(MAXVAL = 100, MINVAL = 0, SCALE = 1) [ Required ];
