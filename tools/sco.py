@@ -2,6 +2,7 @@
 """Tiny REST client for a local SCO instance. Password comes from $SCO_PASSWORD only.
 usage: sco.py METHOD PATH [json-body | @file]      e.g. sco.py GET /api/SC/scbi/v1/kpi/definitions
        sco.py MDX "SELECT ... FROM [CUBE]"          prints axis labels and cell values
+       sco.py SQL "SELECT ..."                      read-only SQL through the Atelier query API, tab-separated
 """
 import base64, json, os, sys, urllib.request, urllib.error
 
@@ -43,7 +44,18 @@ def mdx(query):
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    if sys.argv[1].upper() == "MDX":
+    if sys.argv[1].upper() == "SQL":
+        st, _, txt = call("POST", f"/api/atelier/v1/{NS}/action/query", {"query": sys.argv[2]})
+        d = json.loads(txt)
+        if d.get("status", {}).get("errors"):
+            print("HTTP", st, d["status"]["errors"]); sys.exit(1)
+        rows = d["result"]["content"]
+        if rows:
+            print("\t".join(rows[0].keys()))
+            for r in rows:
+                print("\t".join("" if v is None else str(v) for v in r.values()))
+        print(f"({len(rows)} rows)")
+    elif sys.argv[1].upper() == "MDX":
         st, axes, cells = mdx(sys.argv[2])
         print("HTTP", st)
         if cells is None:

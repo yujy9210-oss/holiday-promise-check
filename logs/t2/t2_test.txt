@@ -1,0 +1,41 @@
+# data: 120 inventory rows, 24 products, 16 items with lots
+
+# 1. default as-of (snapshot day) for every item, against the independent reference
+   PART001 -> {"item": "PART001", "itemName": "Candy Canes (12 ct)", "itemType": "Part", "asOf": "2026-12-11", "minDays": 21, "firstEligibleExpirationDate": "2027-01-02", "lot": {"lotId": "179458b8-4e8d-4c9a-9d5d-e45fe68c8012", "siteLocationId": "LOC-WARE-001", "availableQuantity": 10, "quantityUom": "Each", "expirationDate": "2028-01-14T14:42:00Z", "daysToExpiry": 399}, "lotCounts": {"total": 8, "noStock": 1, "expired": 0, "expir
+   PART003 -> {"item": "PART003", "itemName": "Butter Sugar Cookies (12 ct)", "itemType": "Part", "asOf": "2026-12-11", "minDays": 21, "firstEligibleExpirationDate": "2027-01-02", "lot": {"lotId": "111f92ef-a269-4ef6-8e60-475015b0d418", "siteLocationId": "LOC-WARE-001", "availableQuantity": 2960, "quantityUom": "Each", "expirationDate": "2027-01-11T14:26:00Z", "daysToExpiry": 31}, "lotCounts": {"total": 8, "noStock": 0, "expired":
+   PROD001 -> {"item": "PROD001", "itemName": "Classic Holiday Cookie Basket", "itemType": "Product", "asOf": "2026-12-11", "minDays": 21, "firstEligibleExpirationDate": "2027-01-02", "lot": null, "reason": "no inventory lots for this item", "lotCounts": {"total": 0, "noStock": 0, "expired": 0, "expiringTooSoon": 0, "eligible": 0}}
+PASS all 24 items match the reference with no parameters 
+PASS default asOf is the snapshot day 2026-12-11 and minDays is 21 
+PASS explicit asOf=2026-12-11 gives the same answer as the default 
+
+# 2. boundaries: for each item, as-of dates placed around its earliest in-stock lot (expiry date D)
+PASS 96 boundary calls across 16 items match the reference and the explicit rule 
+   example PART001 (earliest in-stock lot expires on D):
+     asOf=2027-12-23 (D-22): earliest lot returned=True counts={'total': 8, 'noStock': 1, 'expired': 0, 'expiringTooSoon': 0, 'eligible': 7}
+     asOf=2027-12-24 (D-21): earliest lot returned=False counts={'total': 8, 'noStock': 1, 'expired': 0, 'expiringTooSoon': 1, 'eligible': 6}
+     asOf=2027-12-25 (D-20): earliest lot returned=False counts={'total': 8, 'noStock': 1, 'expired': 0, 'expiringTooSoon': 1, 'eligible': 6}
+     asOf=2028-01-13 (D-1): earliest lot returned=False counts={'total': 8, 'noStock': 1, 'expired': 0, 'expiringTooSoon': 1, 'eligible': 6}
+     asOf=2028-01-14 (D): earliest lot returned=False counts={'total': 8, 'noStock': 1, 'expired': 0, 'expiringTooSoon': 1, 'eligible': 6}
+     asOf=2028-01-15 (D+1): earliest lot returned=False counts={'total': 8, 'noStock': 1, 'expired': 1, 'expiringTooSoon': 0, 'eligible': 6}
+
+# 3. no eligible lot -> 200 with lot=null
+   {"item": "PART001", "itemName": "Candy Canes (12 ct)", "itemType": "Part", "asOf": "2030-01-01", "minDays": 21, "firstEligibleExpirationDate": "2030-01-23", "lot": null, "reason": "no lot has stock and expires more than 21 days after 2030-01-01", "lotCounts": {"total": 8, "noStock": 1, "expired": 7,
+PASS asOf after every expiry: HTTP 200, lot is null, reason given 
+   {"item": "PROD001", "itemName": "Classic Holiday Cookie Basket", "itemType": "Product", "asOf": "2026-12-11", "minDays": 21, "firstEligibleExpirationDate": "2027-01-02", "lot": null, "reason": "no inventory lots for this item", "lotCounts": {"total": 0, "noStock": 0, "expired": 0, "expiringTooSoon":
+PASS finished basket with no inventory rows: HTTP 200, lot is null, total=0 
+   items with no eligible lot on the snapshot day: none
+
+# 4. minDays parameter
+PASS minDays=0 matches reference (lots expiring on the as-of day are still skipped) 
+PASS minDays=60 matches reference 
+
+# 5. errors
+PASS missing item: HTTP 400 with an error message 
+PASS unknown item: HTTP 404 with an error message 
+PASS asOf not a date: HTTP 400 with an error message 
+PASS asOf impossible date: HTTP 400 with an error message 
+PASS negative minDays: HTTP 400 with an error message 
+PASS non-numeric minDays: HTTP 400 with an error message 
+PASS no credentials: HTTP 401 
+
+RESULT: 15 passed, 0 failed

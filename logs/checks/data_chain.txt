@@ -1,0 +1,156 @@
+# BOM
+## BOM rows, distinct finished products, distinct items
+bomRows	products	items
+39	8	16
+(1 rows)
+
+## BOM productId not in Product (expect 0)
+n
+0
+(1 rows)
+
+## BOM itemId not in Product (expect 0)
+n
+0
+(1 rows)
+
+## BOM product/item types
+productType	itemType	n
+PRODUCT	PART	39
+(1 rows)
+
+## BOM flags: parentItemId set, alternates, substituteFor set, non-positive quantity
+withParent	alternates	withSubstituteFor	badQty
+0	0	0	0
+(1 rows)
+
+## Products by type
+type	n
+PART	16
+PRODUCT	8
+(2 rows)
+
+## Products never used in any BOM (as product or item)
+(0 rows)
+
+# Units of measure
+## UoM values per table
+t	uom	n
+BOM	EACH	39
+ProductInventory	EACH	120
+DemandPlan	EACH	38
+PurchaseOrderLine	EACH	2974
+SupplyShipmentLine	EACH	2786
+SalesOrderLine	EACH	7161
+SalesShipmentLine	EACH	6625
+(7 rows)
+
+# Supplier chain
+## Supplier.primaryLocationId not in Location (expect 0)
+n
+0
+(1 rows)
+
+## PurchaseOrder.supplierId not in Supplier (expect 0)
+n
+0
+(1 rows)
+
+## PurchaseOrderLine without PurchaseOrder / without Product (expect 0, 0)
+noOrder	noProduct
+0	0
+(1 rows)
+
+## PurchaseOrder without lines (expect 0)
+n
+0
+(1 rows)
+
+## SupplyShipment: supplier / carrier / origin / destination not found (expect 0,0,0,0)
+noSupplier	noCarrier	noOrigin	noDest
+0	0	0	0
+(1 rows)
+
+## SupplyShipmentLine: shipment / PO / PO line not found (expect 0,0,0)
+noShipment	noOrder	noOrderLine
+0	0	0
+(1 rows)
+
+## Shipment supplier differs from PO supplier (expect 0)
+n
+0
+(1 rows)
+
+## Shipment line product differs from PO line product (expect 0)
+n
+0
+(1 rows)
+
+## Shipment origin differs from supplier primary location (expect 0)
+n
+0
+(1 rows)
+
+## SupplyShipment without lines / shipments spanning more than one PO
+noLines	multiPO
+0	0
+(1 rows)
+
+## Which supplier supplies which parts (from PO lines)
+supplierId	name	parts	partIds
+SUP-0001	NORTH POLE CONFECTIONS	16	PART013,PART015,PART012,PART014,PART003,PART016,PART007,PART008,PART010,PART001,PART006,PART011,PART002,PART005,PART004,PART009
+SUP-0002	GOLDEN OVEN BAKERY	16	PART011,PART006,PART007,PART014,PART004,PART010,PART005,PART016,PART015,PART009,PART001,PART003,PART012,PART013,PART002,PART008
+SUP-0003	COCOA RIDGE CHOCOLATIERS	16	PART009,PART015,PART006,PART013,PART010,PART016,PART003,PART001,PART014,PART011,PART007,PART002,PART008,PART005,PART004,PART012
+SUP-0004	HARVEST HOLLOW NUT CO.	16	PART003,PART008,PART007,PART002,PART011,PART014,PART010,PART006,PART009,PART005,PART004,PART001,PART016,PART015,PART013,PART012
+SUP-0005	PRAIRIE CRUNCH SNACKS	16	PART006,PART003,PART004,PART012,PART015,PART011,PART013,PART010,PART005,PART009,PART007,PART014,PART001,PART008,PART016,PART002
+SUP-0006	RIBBON & BOX PACKAGING	16	PART001,PART006,PART014,PART009,PART004,PART007,PART013,PART008,PART012,PART003,PART005,PART010,PART002,PART016,PART011,PART015
+(6 rows)
+
+## Parts bought from more than one supplier
+productId	suppliers
+PART001	6
+PART002	6
+PART003	6
+PART004	6
+PART005	6
+PART006	6
+PART007	6
+PART008	6
+PART009	6
+PART010	6
+PART011	6
+PART012	6
+PART013	6
+PART014	6
+PART015	6
+PART016	6
+(16 rows)
+
+## Shipment timestamps: null committed / requested / actual-when-Delivered / actual-when-not-Delivered
+noCommitted	noRequested	deliveredNoActual	undeliveredWithActual
+0	0	0	0
+(1 rows)
+
+# Inventory
+## Inventory by product type; null expiry; non-positive quantity; location
+type	lots	products	noExpiry	nonPositiveQty	sites
+PART	120	16	0	1	1
+(1 rows)
+
+## Inventory productId not in Product (expect 0)
+n
+0
+(1 rows)
+
+## Products with no inventory rows
+uid	name	type
+PROD001	Classic Holiday Cookie Basket	Product
+PROD002	Peppermint Lovers Basket	Product
+PROD003	Chocolate Deluxe Basket	Product
+PROD004	Gingerbread House Kit Basket	Product
+PROD005	Nutcracker Nut Sampler	Product
+PROD006	Fireside Snack Box	Product
+PROD007	Winter Wonderland Grand Basket	Product
+PROD008	Office Party Sharing Tray	Product
+(8 rows)
+
